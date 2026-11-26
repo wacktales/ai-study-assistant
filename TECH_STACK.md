@@ -1,0 +1,26 @@
+# Tech Stack & Compatibility Decisions
+
+## Verified Runtime Environment
+
+- **OS:** macOS `15.7.4` (cross-platform web target: macOS & Windows desktop browsers)
+- **Node.js:** `v26.4.0`
+- **Package Manager:** `npm 11.17.0`
+- **Git:** `2.49.0`
+
+## Core Dependencies (Phase 1)
+
+| Package | Version | Purpose | Notes |
+| :--- | :--- | :--- | :--- |
+| `next` | `16.4.6` | App Router framework | Uses `proxy.ts` (Next 16 replacement for `middleware.ts`) and `cacheComponents: true` |
+| `react` / `react-dom` | `19.3.0` | UI library | Latest stable React 19 |
+| `tailwindcss` | `4.3.3` | Utility-first styling | Uses CSS-first `@theme inline` + `@custom-variant dark` |
+| `next-themes` | `^0.4.6` | Light/dark/system theme | Configured with `attribute="class"` |
+| `lucide-react` | `^1.80.0` | Crisp SVG icons | Tree-shakable |
+| `zod` | `^4.6.7` | Schema validation | Shared client/server input validation |
+| `vitest` + Testing Library | `^5.1.2` | Unit & component testing | Configured with `@types/node@^24` for peer compatibility |
+
+## Planned Additions
+
+- **Phase 2:** `@supabase/supabase-js`, `@supabase/ssr`
+- **Phase 5:** Lightweight SVG/React analytics charts (or `recharts` verified for React 19 compatibility)
+- **Phase 7:** `@mediapipe/tasks-vision` (unified `FaceLandmarker`, `HandLandmarker`, `ObjectDetector`)
