@@ -1,7 +1,7 @@
 # Project Status
 
-**Current Phase:** Phase 5 — Analytics and Gamification (Completed)  
-**Next Phase:** Phase 6 — Webcam Integration
+**Current Phase:** Phase 6 — Webcam Integration (Completed)  
+**Next Phase:** Phase 7 — Machine Learning and Computer Vision
 
 ## Phase Checklist
 
@@ -11,20 +11,20 @@
 - [x] Phase 3 — Core Productivity Features
 - [x] Phase 4 — Learning Tools
 - [x] Phase 5 — Analytics and Gamification
-- [ ] Phase 6 — Webcam Integration
+- [x] Phase 6 — Webcam Integration
 - [ ] Phase 7 — Machine Learning and Computer Vision
 - [ ] Phase 8 — Focus Monitoring Dashboard
 - [ ] Phase 9 — Final Polish, Testing, and Deployment Preparation
 
 ## Current Implementation Status
 
-- Built `src/lib/analytics/progress-metrics.ts` computing total/daily/weekly/subject study time, 7-day chart buckets, consecutive day streaks (`computeStreaks`), quiz average/best scores, and real activity-unlocked achievements (`computeAchievements`).
-- Built `/progress` analytics page (`src/app/(app)/progress/page.tsx`) and updated `/dashboard` (`src/app/(app)/dashboard/page.tsx`) to show live consecutive streaks and metrics.
+- Built `src/lib/webcam/camera-utils.ts` and `src/components/focus/webcam-panel.tsx` with explicit permission request, camera device enumeration/switching, live mirrored preview, Start/Pause/Stop controls, visible active indicator, error mapping, and guaranteed `MediaStreamTrack.stop()` cleanup on Stop or route unmount.
+- Integrated `WebcamPanel` into `/focus` (`src/app/(app)/focus/page.tsx`) independently of the Pomodoro timer.
 
 ## Known Issues / Pending External Actions
 
-- Live cloud sync requires `.env.local` Supabase credentials; Guest Mode runs all analytics locally.
+- Live browser webcam verification requires manual testing with a physical webcam in Chrome/Edge/Safari/Firefox.
 
 ## Exact Next Task
 
-Begin **Phase 6 — Webcam Integration**: implement browser camera access (`navigator.mediaDevices.getUserMedia`), camera device enumeration/selection, live video preview, Start/Pause/Stop controls, visible active privacy badge, strict `MediaStreamTrack.stop()` cleanup, and cross-browser permission/device error handling (no ML yet).
+Begin **Phase 7 — Machine Learning and Computer Vision**: install `@mediapipe/tasks-vision`, build modular browser-only CV detectors incrementally in order (1. Face detection -> 2. Facial landmarks -> 3. Eye landmarks -> 4. Blink detection -> 5. Prolonged eye closure -> 6. Head pose -> 7. Looking away -> 8. Drowsiness -> 9. Hand detection -> 10. Smartphone detection -> 11. Combined distraction fusion) with feature toggles, temporal smoothing, and thorough unit tests.

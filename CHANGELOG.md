@@ -1,5 +1,12 @@
 # Changelog
 
+## [Phase 6] — 2026-11-26
+### Added
+- Implemented browser webcam utilities (`src/lib/webcam/camera-utils.ts`) for secure-context checks, device listing, friendly error mapping, and `MediaStreamTrack.stop()` cleanup.
+- Built `WebcamPanel` (`src/components/focus/webcam-panel.tsx`) with explicit permission prompt, camera selector, Start/Pause/Stop/Mirror controls, active privacy badge, and unmount hardware cleanup.
+- Integrated `WebcamPanel` into Focus Room (`src/app/(app)/focus/page.tsx`) independently of the Pomodoro timer.
+- Added Phase 6 unit & component tests (`src/__tests__/phase6.test.tsx`).
+
 ## [Phase 5] — 2026-11-26
 ### Added
 - Built real analytics engine (`src/lib/analytics/progress-metrics.ts`) for 7-day daily study time, subject breakdown, consecutive streaks, quiz averages, and activity-earned achievements.

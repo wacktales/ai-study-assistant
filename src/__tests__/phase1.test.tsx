@@ -34,7 +34,7 @@ describe("Core Workspace Pages", () => {
   test("renders Focus Room with Pomodoro timer and privacy card", () => {
     renderWithProviders(<FocusRoomPage />);
     expect(screen.getByText("25:00")).toBeInTheDocument();
-    expect(screen.getByText(/Local-Only Processing/i)).toBeInTheDocument();
+    expect(screen.getByText(/Local-Only Privacy Guarantee/i)).toBeInTheDocument();
   });
 
   test("renders My Learning with Notes, Flashcards, and Quizzes", () => {

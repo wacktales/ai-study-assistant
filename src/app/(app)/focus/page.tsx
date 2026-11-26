@@ -3,14 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  Camera,
   CheckCircle2,
   Clock,
   Pause,
   Play,
   RotateCcw,
   Settings,
-  ShieldCheck,
   Timer,
 } from "lucide-react";
 import {
@@ -24,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { WebcamPanel } from "@/components/focus/webcam-panel";
 import { useTimer } from "@/components/providers/timer-provider";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { formatSecondsMMSS } from "@/lib/timer/pomodoro";
@@ -225,38 +224,9 @@ export default function FocusRoomPage() {
           </CardContent>
         </Card>
 
-        {/* Right Column: Webcam Placeholder (Phases 6-8) + Today's Sessions */}
+        {/* Right Column: Webcam Panel (Phase 6) + Today's Sessions */}
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Camera className="h-5 w-5 text-primary" />
-                Focus Monitoring
-              </CardTitle>
-              <CardDescription>
-                Webcam integration arrives in Phase 6; ML indicators in Phases
-                7–8.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex aspect-video items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center">
-                <div className="space-y-2">
-                  <Camera className="mx-auto h-7 w-7 text-muted-foreground" />
-                  <p className="text-xs text-muted-foreground">
-                    Your timer works completely independently while webcam
-                    monitoring is being added in Phases 6–8.
-                  </p>
-                </div>
-              </div>
-              <div className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground space-y-1">
-                <div className="flex items-center gap-1.5 font-medium text-foreground">
-                  <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                  Local-Only Processing
-                </div>
-                <p>No webcam video is ever uploaded or stored.</p>
-              </div>
-            </CardContent>
-          </Card>
+          <WebcamPanel />
 
           <Card>
             <CardHeader>
