@@ -1,5 +1,12 @@
 # Changelog
 
+## [Phase 9] — 2026-11-26
+### Added & Polished
+- Added security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) in `next.config.ts`.
+- Added route-level error boundary (`src/app/(app)/error.tsx`) and custom 404 page (`src/app/not-found.tsx`).
+- Added full end-to-end workflow test (`src/__tests__/phase9-e2e-workflows.test.ts`).
+- Completed final documentation (`README.md`, `ARCHITECTURE.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`) and verified zero exposed secrets.
+
 ## [Phase 8] — 2026-11-26
 ### Added
 - Built `FocusMonitoringPanel` (`src/components/focus/focus-monitoring-panel.tsx`) integrating local MediaPipe telemetry with `WebcamPanel` and `TimerProvider`.
