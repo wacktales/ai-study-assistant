@@ -27,9 +27,9 @@ import { useWorkspace } from "@/components/providers/workspace-provider";
 import {
   formatCountdownLabel,
   getDaysUntilDate,
-  getTodayFocusMinutes,
   toLocalDateKey,
 } from "@/lib/analytics/basic-stats";
+import { computeProgressMetrics } from "@/lib/analytics/progress-metrics";
 
 export default function DashboardPage() {
   const { workspace, loading, updateTask } = useWorkspace();
@@ -48,26 +48,20 @@ export default function DashboardPage() {
     );
   }
 
-  const dailyGoalMinutes = workspace.preferences.dailyGoalMinutes;
-  const completedTodayMinutes = getTodayFocusMinutes(workspace.studySessions);
-  const goalPct =
-    dailyGoalMinutes > 0
-      ? Math.min(100, Math.round((completedTodayMinutes / dailyGoalMinutes) * 100))
-      : 0;
+  const metrics = computeProgressMetrics(workspace);
+  const dailyGoalMinutes = metrics.dailyGoalMinutes;
+  const completedTodayMinutes = metrics.todayFocusMinutes;
+  const goalPct = metrics.todayGoalPercentage;
 
   const pendingTasks = workspace.tasks.filter((t) => !t.completed);
-  const completedTasksCount = workspace.tasks.filter((t) => t.completed).length;
+  const completedTasksCount = metrics.completedTasksCount;
 
   const upcomingExams = [...workspace.examinations]
     .filter((e) => getDaysUntilDate(e.examDate) >= 0)
     .sort((a, b) => a.examDate.localeCompare(b.examDate));
 
   const todayKey = toLocalDateKey();
-  const focusDaysCount = new Set(
-    workspace.studySessions
-      .filter((s) => s.sessionType === "focus")
-      .map((s) => toLocalDateKey(new Date(s.startedAt))),
-  ).size;
+  const focusDaysCount = metrics.currentStreakDays;
 
   return (
     <div className="space-y-6">
@@ -146,14 +140,15 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Active Study Days</CardDescription>
+            <CardDescription>Study Streak</CardDescription>
             <CardTitle className="text-2xl flex items-center gap-2">
               <Flame className="h-5 w-5 text-amber-500" />
               {focusDaysCount} day{focusDaysCount === 1 ? "" : "s"}
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            Based on recorded focus sessions
+            Longest streak: {metrics.longestStreakDays} day
+            {metrics.longestStreakDays === 1 ? "" : "s"}
           </CardContent>
         </Card>
       </div>

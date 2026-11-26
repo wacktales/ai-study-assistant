@@ -1,7 +1,7 @@
 # Project Status
 
-**Current Phase:** Phase 4 — Learning Tools (Completed)  
-**Next Phase:** Phase 5 — Analytics and Gamification
+**Current Phase:** Phase 5 — Analytics and Gamification (Completed)  
+**Next Phase:** Phase 6 — Webcam Integration
 
 ## Phase Checklist
 
@@ -10,7 +10,7 @@
 - [x] Phase 2 — Authentication and Database
 - [x] Phase 3 — Core Productivity Features
 - [x] Phase 4 — Learning Tools
-- [ ] Phase 5 — Analytics and Gamification
+- [x] Phase 5 — Analytics and Gamification
 - [ ] Phase 6 — Webcam Integration
 - [ ] Phase 7 — Machine Learning and Computer Vision
 - [ ] Phase 8 — Focus Monitoring Dashboard
@@ -18,14 +18,13 @@
 
 ## Current Implementation Status
 
-- Implemented Notes workspace (`src/components/learning/notes-workspace.tsx`) with search, subject filtering, tag badges, pinning, and confirmation-guarded deletion.
-- Implemented Flashcards workspace (`src/components/learning/flashcards-workspace.tsx`) with topic/subject filtering, flippable study mode, and recall tracking (`timesReviewed`, `correctCount`).
-- Implemented Quizzes workspace (`src/components/learning/quizzes-workspace.tsx` + `src/lib/learning/quiz-scoring.ts`) supporting Multiple Choice & True/False questions, automatic scoring, per-question wrong-answer review with explanations, and attempt history.
+- Built `src/lib/analytics/progress-metrics.ts` computing total/daily/weekly/subject study time, 7-day chart buckets, consecutive day streaks (`computeStreaks`), quiz average/best scores, and real activity-unlocked achievements (`computeAchievements`).
+- Built `/progress` analytics page (`src/app/(app)/progress/page.tsx`) and updated `/dashboard` (`src/app/(app)/dashboard/page.tsx`) to show live consecutive streaks and metrics.
 
 ## Known Issues / Pending External Actions
 
-- Live cloud sync requires `.env.local` Supabase configuration; Guest Mode persists all learning tools locally.
+- Live cloud sync requires `.env.local` Supabase credentials; Guest Mode runs all analytics locally.
 
 ## Exact Next Task
 
-Begin **Phase 5 — Analytics and Gamification**: build pure analytics engine (`src/lib/analytics/progress-metrics.ts`) for total/daily/weekly/subject study time, study streaks, goal completion rate, quiz performance, session history, and real activity-unlocked achievements, and wire `src/app/(app)/progress/page.tsx` and `src/app/(app)/dashboard/page.tsx`.
+Begin **Phase 6 — Webcam Integration**: implement browser camera access (`navigator.mediaDevices.getUserMedia`), camera device enumeration/selection, live video preview, Start/Pause/Stop controls, visible active privacy badge, strict `MediaStreamTrack.stop()` cleanup, and cross-browser permission/device error handling (no ML yet).

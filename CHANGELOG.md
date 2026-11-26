@@ -1,5 +1,12 @@
 # Changelog
 
+## [Phase 5] — 2026-11-26
+### Added
+- Built real analytics engine (`src/lib/analytics/progress-metrics.ts`) for 7-day daily study time, subject breakdown, consecutive streaks, quiz averages, and activity-earned achievements.
+- Implemented `/progress` dashboard (`src/app/(app)/progress/page.tsx`) with 7-day bar chart, subject distribution, achievements grid, and session history log.
+- Updated `/dashboard` to display real consecutive study streaks.
+- Added Phase 5 unit tests (`src/__tests__/phase5.test.ts`).
+
 ## [Phase 4] — 2026-11-26
 ### Added
 - Implemented interactive Notes editor with search, tags, pinning, and subject filtering (`src/components/learning/notes-workspace.tsx`).

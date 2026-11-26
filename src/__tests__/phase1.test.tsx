@@ -44,11 +44,13 @@ describe("Core Workspace Pages", () => {
     expect(screen.getByText("Quizzes")).toBeInTheDocument();
   });
 
-  test("renders Planner and Progress pages", () => {
+  test("renders Planner and Progress pages", async () => {
     renderWithProviders(<PlannerPage />);
     expect(screen.getByText(/Academic Planner/i)).toBeInTheDocument();
 
     renderWithProviders(<ProgressPage />);
-    expect(screen.getByText(/Progress & Analytics/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Progress & Analytics/i),
+    ).toBeInTheDocument();
   });
 });
