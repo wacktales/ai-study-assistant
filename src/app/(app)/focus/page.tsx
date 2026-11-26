@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { WebcamPanel } from "@/components/focus/webcam-panel";
+import { FocusMonitoringPanel } from "@/components/focus/focus-monitoring-panel";
 import { useTimer } from "@/components/providers/timer-provider";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { formatSecondsMMSS } from "@/lib/timer/pomodoro";
@@ -224,9 +224,9 @@ export default function FocusRoomPage() {
           </CardContent>
         </Card>
 
-        {/* Right Column: Webcam Panel (Phase 6) + Today's Sessions */}
+        {/* Right Column: Live Focus Monitoring Dashboard (Phase 8) + Today's Sessions */}
         <div className="space-y-6">
-          <WebcamPanel />
+          <FocusMonitoringPanel />
 
           <Card>
             <CardHeader>

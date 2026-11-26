@@ -1,5 +1,12 @@
 # Changelog
 
+## [Phase 8] — 2026-11-26
+### Added
+- Built `FocusMonitoringPanel` (`src/components/focus/focus-monitoring-panel.tsx`) integrating local MediaPipe telemetry with `WebcamPanel` and `TimerProvider`.
+- Added non-intrusive cooldown-gated phone/drowsiness reminders, independent Pause AI / Resume AI toggle, live telemetry readout, expandable model limitations panel, and session monitoring summary persistence.
+- Updated `/progress` session history to show optional aggregate monitoring summaries.
+- Added Phase 8 component tests (`src/__tests__/phase8.test.tsx`).
+
 ## [Phase 7] — 2026-11-26
 ### Added
 - Installed `@mediapipe/tasks-vision` and built modular browser-only ML pipeline (`src/lib/ml/types.ts`, `vision-runtime.ts`, `face-and-eye-metrics.ts`, `hand-and-phone-metrics.ts`, `distraction-fusion.ts`, `focus-vision-engine.ts`).

@@ -285,6 +285,9 @@ export default function ProgressPage() {
                       </p>
                       <p className="text-muted-foreground">
                         {new Date(session.startedAt).toLocaleString()}
+                        {session.monitoringEnabled && session.monitoringSummary
+                          ? ` · Monitored (${Math.round(session.monitoringSummary.activeMonitoringSeconds)}s, ${session.monitoringSummary.combinedDistractionIndicators} indicator(s))`
+                          : ""}
                       </p>
                     </div>
                     <Badge variant={session.completed ? "success" : "secondary"}>
