@@ -18,12 +18,6 @@ A cross-platform (macOS and Windows desktop browsers) web application built with
 - Modern desktop browser: Google Chrome, Microsoft Edge, Safari, or Firefox (macOS or Windows)
 - Optional for cloud sync: Free [Supabase](https://supabase.com) project
 
-## Opening in VS Code (macOS)
-
-1. Open **Visual Studio Code**.
-2. Press `Cmd + O` (**File → Open Folder...**) and open `~/Documents/AI Study Assistant`.
-3. Open the Integrated Terminal with ``Ctrl + ` `` (**Terminal → New Terminal**).
-
 ## Local Installation & Running
 
 1. **Clone from GitHub (on a new computer):**
@@ -70,16 +64,3 @@ A cross-platform (macOS and Windows desktop browsers) web application built with
 - **Restore a file from an earlier commit without deleting history:** `git checkout <commit-hash> -- <path-to-file>`
 - **Security rule:** Never commit `.env` or `.env.local`. Only `.env.example` belongs in Git.
 
-## Deployment (Vercel)
-
-1. Push your private GitHub repository (`git push -u origin main`).
-2. Import the repository at [vercel.com/new](https://vercel.com/new).
-3. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and (optionally) `SUPABASE_SERVICE_ROLE_KEY` under Vercel **Environment Variables**.
-4. Deploy—Vercel provides automatic **HTTPS**, which is required by browsers for webcam access outside `localhost`.
-5. Add your deployed Vercel URL (`https://your-app.vercel.app/auth/callback`) to Supabase **Redirect URLs**.
-
-## Known Browser & Hardware Limitations
-
-- Webcam access requires `https://` or `http://localhost`.
-- Browsers throttle/pause `requestAnimationFrame` and ML loops when a browser tab is minimized or hidden; the Pomodoro timer continues accurately using wall-clock timestamps.
-- Computer-vision indicators (eye closure, looking away, phone detection) are probabilistic estimates affected by lighting, glasses glare, and camera angles, and are never definitive judgments.
