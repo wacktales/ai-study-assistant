@@ -1,5 +1,12 @@
 # Changelog
 
+## [Phase 4] — 2026-11-26
+### Added
+- Implemented interactive Notes editor with search, tags, pinning, and subject filtering (`src/components/learning/notes-workspace.tsx`).
+- Implemented Flashcards deck manager and flip-to-reveal revision mode (`src/components/learning/flashcards-workspace.tsx`).
+- Implemented Quizzes builder, MCQ & True/False runner, automatic scoring (`src/lib/learning/quiz-scoring.ts`), wrong-answer review, and attempt history (`src/components/learning/quizzes-workspace.tsx`).
+- Added Phase 4 unit tests (`src/__tests__/phase4.test.ts`).
+
 ## [Phase 3] — 2026-11-26
 ### Added
 - Built drift-free wall-clock Pomodoro timer engine (`src/lib/timer/pomodoro.ts`), audio chime & browser notification helpers (`src/lib/timer/notifications.ts`), and global `TimerProvider`.
