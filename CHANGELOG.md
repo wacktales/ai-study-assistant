@@ -1,5 +1,12 @@
 # Changelog
 
+## [Phase 7] — 2026-11-26
+### Added
+- Installed `@mediapipe/tasks-vision` and built modular browser-only ML pipeline (`src/lib/ml/types.ts`, `vision-runtime.ts`, `face-and-eye-metrics.ts`, `hand-and-phone-metrics.ts`, `distraction-fusion.ts`, `focus-vision-engine.ts`).
+- Implemented all 11 incremental capabilities with temporal smoothing, non-judgmental status messages, GPU->CPU delegate fallback, and background-tab throttling.
+- Added per-feature ML toggles in `src/app/(app)/settings/page.tsx`.
+- Added Phase 7 unit tests (`src/__tests__/phase7.test.ts`).
+
 ## [Phase 6] — 2026-11-26
 ### Added
 - Implemented browser webcam utilities (`src/lib/webcam/camera-utils.ts`) for secure-context checks, device listing, friendly error mapping, and `MediaStreamTrack.stop()` cleanup.

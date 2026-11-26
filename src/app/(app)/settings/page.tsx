@@ -459,19 +459,62 @@ export default function SettingsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Camera className="h-5 w-5 text-primary" />
-              Data & Privacy Controls
+              Webcam, ML Features & Privacy
             </CardTitle>
             <CardDescription>
-              Export your study records or delete your stored data
+              Toggle individual local-only focus indicators, export records, or
+              delete data
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Shield className="h-4 w-4 text-emerald-500" />
               <span>
-                Webcam inference runs locally in your browser (Phases 6–8).
+                All MediaPipe vision inference runs inside your browser—raw video
+                is never stored or uploaded.
               </span>
             </div>
+
+            <div className="space-y-2 border-y border-border py-3">
+              {(
+                [
+                  ["faceDetection", "Face Detection"],
+                  ["eyeTracking", "Eye Landmarks & Closure"],
+                  ["blinkDetection", "Blink Detection"],
+                  ["headPose", "Head Pose & Looking Away"],
+                  ["drowsinessIndicator", "Possible Drowsiness Prompt"],
+                  ["handDetection", "Hand Presence Detection"],
+                  ["phoneDetection", "Smartphone Detection"],
+                ] as const
+              ).map(([key, label]) => {
+                const enabled =
+                  workspace?.preferences.mlFeatureFlags[key] ?? true;
+                return (
+                  <div
+                    key={key}
+                    className="flex items-center justify-between text-xs"
+                  >
+                    <span className="font-medium">{label}</span>
+                    <Button
+                      size="sm"
+                      variant={enabled ? "default" : "outline"}
+                      onClick={() => {
+                        if (!workspace) return;
+                        void updatePreferences({
+                          mlFeatureFlags: {
+                            ...workspace.preferences.mlFeatureFlags,
+                            [key]: !enabled,
+                          },
+                        });
+                      }}
+                    >
+                      {enabled ? "On" : "Off"}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={exportUserDataJson}>
                 <Download className="h-4 w-4" />
