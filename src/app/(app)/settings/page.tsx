@@ -217,7 +217,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">Settings</h2>
+        <h2 className="text-lg font-bold tracking-tight">Settings</h2>
         <p className="text-sm text-muted-foreground">
           Customize your profile, theme, Pomodoro durations, notifications, and
           privacy controls.

@@ -16,22 +16,34 @@
   --accent-foreground: #3730a3;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
+  --sidebar: #f8fafc;
+  --sidebar-foreground: #334155;
+  --sidebar-active: #4f46e5;
+  --sidebar-active-foreground: #ffffff;
+  --sidebar-muted: #e2e8f0;
+  --sidebar-border: #e2e8f0;
 }
 
 .dark {
-  --background: #090d16;
-  --foreground: #f1f5f9;
-  --card: #111827;
-  --card-foreground: #f1f5f9;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --border: #1e293b;
-  --primary: #6366f1;
+  --background: #070913;
+  --foreground: #EEF1F8;
+  --card: #0D1121;
+  --card-foreground: #EEF1F8;
+  --muted: #151A2E;
+  --muted-foreground: #7D86A3;
+  --border: #161B30;
+  --primary: #5B4DF0;
   --primary-foreground: #ffffff;
-  --accent: #1e1b4b;
+  --accent: #1E1B4B;
   --accent-foreground: #c7d2fe;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
+  --sidebar: #070913;
+  --sidebar-foreground: #848DAA;
+  --sidebar-active: #3C2FC9;
+  --sidebar-active-foreground: #ffffff;
+  --sidebar-muted: #161B30;
+  --sidebar-border: #161B30;
 }
 
 @theme inline {
@@ -48,20 +60,56 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace;
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-border: var(--sidebar-border);
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* Accessible focus outlines across keyboard navigation */
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+/* Tabular nums utility */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refined scrollbars for dark obsidian surface */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.16);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
 }

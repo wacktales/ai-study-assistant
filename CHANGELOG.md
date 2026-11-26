@@ -1,5 +1,22 @@
 # Changelog
 
+## [Redesign] — 2026-11-26
+### Visual Redesign (Dribbble E-Learning Dashboard)
+- Redesigned the entire application to match the Dribbble dark-mode e-learning dashboard reference and Google AI Studio prototype.
+- **Global Theme:** Updated `globals.css` with new deep navy/indigo dark palette (`#070913` background, `#0D1121` card, `#5B4DF0` primary, `#161B30` borders), Plus Jakarta Sans font, refined scrollbars, and new sidebar-specific CSS custom properties.
+- **UI Primitives:** Updated all shared components (`button`, `card`, `badge`, `input`, `select`, `textarea`, `progress`, `tabs`, `skeleton`, `dialog`, `empty-state`) with rounded-2xl cards, rounded-xl buttons, refined dark surface colors, and obsidian-style inputs.
+- **Sidebar:** Fully redesigned sidebar with Quick Links section (Notes, Flashcards, Quizzes, Exam Schedule), bottom user profile card with initials avatar and online indicator, pending task badge on Planner nav item, and refined typography.
+- **Dashboard:** Complete redesign with Continue Learning subject cards (SVG illustrated artwork, progress badges), interactive calendar widget with event dots, Weekly Activity SVG line chart, Achievements trophy card, Upcoming tasks/exams panel, Daily Goal gradient banner with illustration, Recent Study Sessions, and Quick Actions grid.
+- **Focus Room:** Updated heading sizes, refined session item styling with `bg-muted/40` surface treatment.
+- **Learning:** Updated heading sizes, all content restyled via updated Tabs and Card primitives.
+- **Planner:** Updated heading sizes, all forms restyled via updated Input/Select/Dialog primitives.
+- **Progress:** Updated heading sizes, achievement cards with `rounded-2xl`, session history with refined surface colors.
+- **Settings:** Updated heading sizes, all cards restyled via updated primitives.
+- **Landing Page:** Updated header to use frosted glass `backdrop-blur-md` effect.
+- **Tests:** Updated `phase1.test.tsx` assertions to match new dashboard section headings.
+- All existing functionality preserved: auth, guest mode, Supabase sync, Pomodoro timer, notes/flashcards/quizzes, planner/tasks/exams, analytics/achievements, webcam/MediaPipe monitoring, theme toggle, responsive layout.
+- Verified: TypeScript 0 errors, ESLint 0 errors, 23/23 tests pass, production build succeeds (16/16 routes).
+
 ## [Phase 9] — 2026-11-26
 ### Added & Polished
 - Added security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) in `next.config.ts`.

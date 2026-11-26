@@ -50,7 +50,7 @@ export default function ProgressPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">
+        <h2 className="text-lg font-bold tracking-tight">
           Progress & Analytics
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -227,7 +227,7 @@ export default function ProgressPage() {
             {metrics.achievements.map((ach) => (
               <div
                 key={ach.id}
-                className={`rounded-xl border p-3.5 space-y-1 ${
+                className={`rounded-2xl border p-3.5 space-y-1 ${
                   ach.unlocked
                     ? "border-emerald-500/40 bg-emerald-500/5"
                     : "border-border opacity-80"
@@ -274,7 +274,7 @@ export default function ProgressPage() {
                 return (
                   <div
                     key={session.id}
-                    className="flex items-center justify-between rounded-xl border border-border px-3.5 py-2.5 text-xs"
+                    className="flex items-center justify-between rounded-xl bg-muted/40 border border-border px-3.5 py-2.5 text-xs"
                   >
                     <div>
                       <p className="font-medium">

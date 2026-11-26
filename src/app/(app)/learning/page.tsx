@@ -15,7 +15,7 @@ export default function LearningPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">My Learning</h2>
+        <h2 className="text-lg font-bold tracking-tight">My Learning</h2>
         <p className="text-sm text-muted-foreground">
           Organize study notes, practice active recall with flippable
           flashcards, and test yourself with custom quizzes.

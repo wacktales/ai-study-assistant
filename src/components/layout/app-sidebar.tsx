@@ -3,31 +3,42 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
-  Timer,
+  BarChart3,
   BookOpen,
   CalendarDays,
-  BarChart3,
-  Settings,
+  FileText,
   GraduationCap,
+  HelpCircle,
+  Home,
+  Layers,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   Sun,
-  Moon,
+  Timer,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useIsClient } from "@/lib/hooks/use-is-client";
+import { useWorkspace } from "@/components/providers/workspace-provider";
 
 export const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Dashboard", icon: Home },
   { href: "/focus", label: "Focus Room", icon: Timer },
   { href: "/learning", label: "My Learning", icon: BookOpen },
   { href: "/planner", label: "Planner", icon: CalendarDays },
   { href: "/progress", label: "Progress", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
+] as const;
+
+const QUICK_LINKS = [
+  { href: "/learning?tab=notes", label: "Notes Library", icon: FileText },
+  { href: "/learning?tab=flashcards", label: "Flashcards", icon: Layers },
+  { href: "/learning?tab=quizzes", label: "Practice Quizzes", icon: HelpCircle },
+  { href: "/planner?view=exams", label: "Exam Schedule", icon: GraduationCap },
 ] as const;
 
 interface AppSidebarProps {
@@ -39,16 +50,28 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useIsClient();
+  const { workspace } = useWorkspace();
+
+  const initials = (workspace?.profile.fullName ?? "Student")
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const pendingTaskCount =
+    workspace?.tasks.filter((t) => !t.completed).length ?? 0;
 
   return (
     <aside
       aria-label="Primary Navigation"
       className={cn(
-        "flex h-screen sticky top-0 flex-col border-r border-border bg-card transition-all duration-200",
-        collapsed ? "w-[72px]" : "w-64",
+        "flex h-screen sticky top-0 flex-col bg-sidebar border-r border-sidebar-border transition-all duration-200 select-none",
+        collapsed ? "w-[72px]" : "w-[248px]",
       )}
     >
-      <div className="flex h-16 items-center justify-between border-b border-border px-4">
+      {/* Brand Header */}
+      <div className="flex items-center justify-between px-5 pt-6 pb-5">
         <Link
           href="/dashboard"
           className={cn(
@@ -56,12 +79,27 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
             collapsed && "justify-center",
           )}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
-            <GraduationCap className="h-5 w-5" />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sidebar-active text-sidebar-active-foreground shadow-sm">
+            <svg
+              viewBox="0 0 24 24"
+              className="w-4 h-4 text-white"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3L4 7.5L12 12L20 7.5L12 3Z" />
+              <path d="M4 12.5L12 17L20 12.5" />
+              <path d="M4 17L12 21.5L20 17" />
+            </svg>
           </div>
           {!collapsed && (
             <div className="leading-tight">
-              <span className="block text-sm font-bold">StudyFlow</span>
+              <span className="block text-[15px] font-bold text-foreground">
+                StudyFlow
+              </span>
               <span className="block text-[11px] font-normal text-muted-foreground">
                 AI Study Assistant
               </span>
@@ -74,6 +112,7 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
             size="icon"
             aria-label="Collapse sidebar"
             onClick={onToggleCollapse}
+            className="text-muted-foreground hover:text-foreground"
           >
             <PanelLeftClose className="h-4 w-4" />
           </Button>
@@ -81,19 +120,21 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
       </div>
 
       {collapsed && (
-        <div className="flex justify-center border-b border-border py-2">
+        <div className="flex justify-center border-b border-sidebar-border py-2">
           <Button
             variant="ghost"
             size="icon"
             aria-label="Expand sidebar"
             onClick={onToggleCollapse}
+            className="text-muted-foreground hover:text-foreground"
           >
             <PanelLeftOpen className="h-4 w-4" />
           </Button>
         </div>
       )}
 
-      <nav className="flex-1 space-y-1 p-3">
+      {/* Primary Navigation */}
+      <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -104,25 +145,61 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
               href={item.href}
               title={collapsed ? item.label : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
                 isActive
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  ? "bg-sidebar-active text-sidebar-active-foreground shadow-sm"
+                  : "text-sidebar-foreground hover:bg-sidebar-muted hover:text-foreground",
                 collapsed && "justify-center px-2",
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>{item.label}</span>}
+              <Icon className="h-[18px] w-[18px] shrink-0" />
+              {!collapsed && (
+                <span className="flex-1">{item.label}</span>
+              )}
+              {!collapsed &&
+                item.href === "/planner" &&
+                pendingTaskCount > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary px-1">
+                    {pendingTaskCount}
+                  </span>
+                )}
             </Link>
           );
         })}
+
+        {/* Quick Links Section */}
+        {!collapsed && (
+          <div className="pt-6">
+            <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Quick Links
+            </p>
+            {QUICK_LINKS.map((link) => {
+              const Icon = link.icon;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-sidebar-foreground hover:bg-sidebar-muted hover:text-foreground transition-colors"
+                >
+                  <Icon className="h-[16px] w-[16px] shrink-0" />
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
-      <div className="border-t border-border p-3 space-y-2">
+      {/* Bottom Section */}
+      <div className="border-t border-sidebar-border p-3 space-y-3">
+        {/* Theme Toggle */}
         <Button
-          variant="outline"
+          variant="ghost"
           size={collapsed ? "icon" : "default"}
-          className={cn("w-full", collapsed ? "mx-auto" : "justify-start")}
+          className={cn(
+            "w-full text-muted-foreground hover:text-foreground",
+            collapsed ? "mx-auto" : "justify-start",
+          )}
           aria-label="Toggle color theme"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
         >
@@ -132,11 +209,29 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
             <Moon className="h-4 w-4 shrink-0" />
           )}
           {!collapsed && (
-            <span>
+            <span className="text-[13px]">
               {mounted && resolvedTheme === "dark" ? "Light Mode" : "Dark Mode"}
             </span>
           )}
         </Button>
+
+        {/* User Profile Card */}
+        {!collapsed && (
+          <div className="flex items-center gap-3 rounded-xl bg-sidebar-muted/50 px-3 py-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+              {initials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold text-foreground">
+                {workspace?.profile.fullName ?? "Student"}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                {workspace?.profile.educationLevel ?? "Learner"}
+              </p>
+            </div>
+            <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" />
+          </div>
+        )}
       </div>
     </aside>
   );

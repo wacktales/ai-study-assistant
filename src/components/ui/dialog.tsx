@@ -35,7 +35,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="dialog-title"
@@ -45,7 +45,7 @@ export function Dialog({
     >
       <div
         className={cn(
-          "relative w-full max-w-lg rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xl",
+          "relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl",
           className,
         )}
       >

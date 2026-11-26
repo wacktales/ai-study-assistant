@@ -24,11 +24,11 @@ function renderWithProviders(ui: React.ReactElement) {
 }
 
 describe("Core Workspace Pages", () => {
-  test("renders Dashboard with live workspace overview once loaded", async () => {
+  test("renders Dashboard with key sections", async () => {
     renderWithProviders(<DashboardPage />);
-    expect(await screen.findByText(/Welcome back/i)).toBeInTheDocument();
-    expect(screen.getByText(/Daily Study Goal/i)).toBeInTheDocument();
-    expect(screen.getByText(/Current & Upcoming Tasks/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Continue Learning/i)).toBeInTheDocument();
+    expect(screen.getByText(/Weekly Activity/i)).toBeInTheDocument();
+    expect(screen.getByText(/Daily Goal/i)).toBeInTheDocument();
   });
 
   test("renders Focus Room with Pomodoro timer and privacy card", () => {

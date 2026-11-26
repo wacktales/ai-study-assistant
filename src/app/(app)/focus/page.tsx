@@ -66,7 +66,7 @@ export default function FocusRoomPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Focus Room</h2>
+          <h2 className="text-lg font-bold tracking-tight">Focus Room</h2>
           <p className="text-sm text-muted-foreground">
             Drift-free Pomodoro workspace. Completed sessions save automatically
             and count toward your daily study goal.
@@ -246,7 +246,7 @@ export default function FocusRoomPage() {
                   return (
                     <div
                       key={session.id}
-                      className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-xl bg-muted/40 border border-border px-3 py-2.5 text-xs"
                     >
                       <div className="flex items-center gap-2">
                         <Clock className="h-3.5 w-3.5 text-muted-foreground" />

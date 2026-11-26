@@ -43,24 +43,25 @@ export function AppShell({ children }: AppShellProps) {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 flex md:hidden bg-black/50"
+          className="fixed inset-0 z-50 flex md:hidden bg-black/60 backdrop-blur-sm"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileMenuOpen(false);
           }}
         >
-          <div className="w-64 bg-card h-full border-r border-border p-4 flex flex-col">
-            <div className="flex items-center justify-between pb-4 border-b border-border">
-              <span className="font-bold">StudyFlow</span>
+          <div className="w-[248px] bg-sidebar h-full border-r border-sidebar-border flex flex-col">
+            <div className="flex items-center justify-between px-5 pt-6 pb-5">
+              <span className="text-[15px] font-bold text-foreground">StudyFlow</span>
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label="Close navigation menu"
                 onClick={() => setMobileMenuOpen(false)}
+                className="text-muted-foreground hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <nav className="mt-4 space-y-1">
+            <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const isActive =
@@ -71,13 +72,13 @@ export function AppShell({ children }: AppShellProps) {
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(
-                      "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
+                      "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
                       isActive
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        ? "bg-sidebar-active text-sidebar-active-foreground shadow-sm"
+                        : "text-sidebar-foreground hover:bg-sidebar-muted hover:text-foreground",
                     )}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-[18px] w-[18px]" />
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -89,18 +90,18 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur-sm md:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md md:px-6">
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden"
+              className="md:hidden text-muted-foreground"
               aria-label="Open navigation menu"
               onClick={() => setMobileMenuOpen(true)}
             >
               <Menu className="h-5 w-5" />
             </Button>
-            <h1 className="text-lg font-semibold tracking-tight">
+            <h1 className="text-base font-semibold tracking-tight">
               {currentNav?.label ?? "StudyFlow"}
             </h1>
             {isGuest ? (
