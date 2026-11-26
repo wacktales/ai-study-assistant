@@ -10,7 +10,15 @@ export default function AppGroupLayout({
   return (
     <AppShell>
       <GuestMigrationDialog />
-      {children}
+      <React.Suspense
+        fallback={
+          <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
+            Loading study workspace...
+          </div>
+        }
+      >
+        {children}
+      </React.Suspense>
     </AppShell>
   );
 }

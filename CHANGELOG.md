@@ -1,5 +1,12 @@
 # Changelog
 
+## [Phase 3] — 2026-11-26
+### Added
+- Built drift-free wall-clock Pomodoro timer engine (`src/lib/timer/pomodoro.ts`), audio chime & browser notification helpers (`src/lib/timer/notifications.ts`), and global `TimerProvider`.
+- Connected Focus Room, Dashboard, Academic Planner (Subjects, Tasks/Assignments, Calendar View, Exam Countdowns), and Settings (configurable Pomodoro durations, daily goal, notifications) to live `WorkspaceProvider` persistence.
+- Wrapped `(app)` children in `<Suspense>` inside `src/app/(app)/layout.tsx` for Next.js 16 `cacheComponents` compatibility.
+- Added Phase 3 unit tests (`src/__tests__/phase3.test.ts`).
+
 ## [Phase 2] — 2026-11-26
 ### Added
 - Installed `@supabase/supabase-js` and `@supabase/ssr`.

@@ -1,4 +1,18 @@
-import { Camera, Pause, Play, RotateCcw, ShieldCheck, Timer } from "lucide-react";
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  Camera,
+  CheckCircle2,
+  Clock,
+  Pause,
+  Play,
+  RotateCcw,
+  Settings,
+  ShieldCheck,
+  Timer,
+} from "lucide-react";
 import {
   Card,
   CardContent,
@@ -8,95 +22,280 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { useTimer } from "@/components/providers/timer-provider";
+import { useWorkspace } from "@/components/providers/workspace-provider";
+import { formatSecondsMMSS } from "@/lib/timer/pomodoro";
+import { getTodayFocusMinutes, toLocalDateKey } from "@/lib/analytics/basic-stats";
+import type { SessionType } from "@/types/study";
+
+const SESSION_LABELS: Record<SessionType, string> = {
+  focus: "Focus Session",
+  short_break: "Short Break",
+  long_break: "Long Break",
+};
 
 export default function FocusRoomPage() {
+  const { workspace } = useWorkspace();
+  const {
+    state,
+    displaySeconds,
+    plannedSeconds,
+    start,
+    pause,
+    reset,
+    switchSessionType,
+    setSubjectId,
+    setTaskId,
+    completeEarly,
+  } = useTimer();
+
+  const subjects = workspace?.subjects ?? [];
+  const tasks = (workspace?.tasks ?? []).filter((t) => !t.completed);
+  const sessions = workspace?.studySessions ?? [];
+  const dailyGoalMinutes = workspace?.preferences.dailyGoalMinutes ?? 120;
+  const todayMinutes = getTodayFocusMinutes(sessions);
+  const todayKey = toLocalDateKey();
+  const todaySessions = sessions.filter(
+    (s) => toLocalDateKey(new Date(s.startedAt)) === todayKey,
+  );
+
+  const elapsedSeconds = Math.max(0, plannedSeconds - displaySeconds);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Focus Room</h2>
           <p className="text-sm text-muted-foreground">
-            Distraction-free Pomodoro workspace. Live timer engine arrives in
-            Phase 3; webcam and ML monitoring arrive in Phases 6–8.
+            Drift-free Pomodoro workspace. Completed sessions save automatically
+            and count toward your daily study goal.
           </p>
         </div>
-        <Badge variant="secondary">25 min Focus · 5 min Break</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="secondary">
+            {workspace?.preferences.focusMinutes ?? 25}m Focus ·{" "}
+            {workspace?.preferences.shortBreakMinutes ?? 5}m Break
+          </Badge>
+          <Link href="/settings">
+            <Button variant="outline" size="sm">
+              <Settings className="h-3.5 w-3.5" />
+              Configure
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Pomodoro Timer Panel */}
+        {/* Main Pomodoro Timer */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Timer className="h-5 w-5 text-primary" />
-              Pomodoro Timer (Preview)
-            </CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2">
+                <Timer className="h-5 w-5 text-primary" />
+                {SESSION_LABELS[state.sessionType]}
+              </CardTitle>
+              <div className="flex gap-1.5">
+                {(["focus", "short_break", "long_break"] as const).map(
+                  (mode) => (
+                    <Button
+                      key={mode}
+                      size="sm"
+                      variant={state.sessionType === mode ? "default" : "outline"}
+                      disabled={state.status === "running"}
+                      onClick={() => switchSessionType(mode)}
+                    >
+                      {SESSION_LABELS[mode]}
+                    </Button>
+                  ),
+                )}
+              </div>
+            </div>
             <CardDescription>
               The study timer always operates independently of webcam monitoring.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col items-center py-8 space-y-6">
-            <div className="flex gap-2">
-              <Badge>Focus Session</Badge>
-              <Badge variant="secondary">Short Break</Badge>
-              <Badge variant="secondary">Long Break</Badge>
+
+          <CardContent className="space-y-6">
+            {/* Subject & Task Association */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label
+                  htmlFor="focus-subject"
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  Subject (Optional)
+                </label>
+                <Select
+                  id="focus-subject"
+                  value={state.subjectId ?? ""}
+                  onChange={(e) => setSubjectId(e.target.value || null)}
+                >
+                  <option value="">General Study</option>
+                  {subjects.map((subject) => (
+                    <option key={subject.id} value={subject.id}>
+                      {subject.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <label
+                  htmlFor="focus-task"
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  Linked Task (Optional)
+                </label>
+                <Select
+                  id="focus-task"
+                  value={state.taskId ?? ""}
+                  onChange={(e) => setTaskId(e.target.value || null)}
+                >
+                  <option value="">No specific task</option>
+                  {tasks.map((task) => (
+                    <option key={task.id} value={task.id}>
+                      {task.title}
+                    </option>
+                  ))}
+                </Select>
+              </div>
             </div>
-            <div className="font-mono text-6xl font-bold tracking-tight sm:text-7xl">
-              25:00
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Selected Subject: AP Biology · Daily Goal: 50 / 120 min
-            </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button size="lg" disabled title="Interactive timer enabled in Phase 3">
-                <Play className="h-4 w-4" />
-                Start (Phase 3)
-              </Button>
-              <Button size="lg" variant="outline" disabled>
-                <Pause className="h-4 w-4" />
-                Pause
-              </Button>
-              <Button size="lg" variant="ghost" disabled>
-                <RotateCcw className="h-4 w-4" />
-                Reset
-              </Button>
+
+            {/* Timer Clock & Progress */}
+            <div className="flex flex-col items-center py-4 space-y-5">
+              <div
+                aria-live="off"
+                className="font-mono text-6xl font-bold tracking-tight sm:text-7xl"
+              >
+                {formatSecondsMMSS(displaySeconds)}
+              </div>
+
+              <div className="w-full max-w-md space-y-2">
+                <Progress
+                  value={elapsedSeconds}
+                  max={plannedSeconds}
+                  label="Current Pomodoro progress"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>
+                    Completed focus blocks: {state.completedFocusCount}
+                  </span>
+                  <span>
+                    Today: {todayMinutes} / {dailyGoalMinutes} min
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap justify-center gap-3">
+                {state.status !== "running" ? (
+                  <Button size="lg" onClick={start}>
+                    <Play className="h-4 w-4" />
+                    {state.status === "paused" ? "Resume" : "Start"}
+                  </Button>
+                ) : (
+                  <Button size="lg" variant="secondary" onClick={pause}>
+                    <Pause className="h-4 w-4" />
+                    Pause
+                  </Button>
+                )}
+
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={reset}
+                  disabled={state.status === "idle"}
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Reset
+                </Button>
+
+                {state.status !== "idle" && (
+                  <Button
+                    size="lg"
+                    variant="ghost"
+                    onClick={() => void completeEarly()}
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    Finish & Save Now
+                  </Button>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Privacy-First Webcam Monitoring Placeholder */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Camera className="h-5 w-5 text-primary" />
-              Focus Monitoring
-            </CardTitle>
-            <CardDescription>
-              Optional on-device camera indicators (Phases 6–8)
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex aspect-video items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center">
-              <div className="space-y-2">
-                <Camera className="mx-auto h-8 w-8 text-muted-foreground" />
+        {/* Right Column: Webcam Placeholder (Phases 6-8) + Today's Sessions */}
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Camera className="h-5 w-5 text-primary" />
+                Focus Monitoring
+              </CardTitle>
+              <CardDescription>
+                Webcam integration arrives in Phase 6; ML indicators in Phases
+                7–8.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex aspect-video items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center">
+                <div className="space-y-2">
+                  <Camera className="mx-auto h-7 w-7 text-muted-foreground" />
+                  <p className="text-xs text-muted-foreground">
+                    Your timer works completely independently while webcam
+                    monitoring is being added in Phases 6–8.
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground space-y-1">
+                <div className="flex items-center gap-1.5 font-medium text-foreground">
+                  <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                  Local-Only Processing
+                </div>
+                <p>No webcam video is ever uploaded or stored.</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Today&apos;s Recorded Sessions</CardTitle>
+              <CardDescription>
+                {todaySessions.length} session(s) logged today
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {todaySessions.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Camera off by default. Webcam integration will be added in Phase
-                  6 and local MediaPipe indicators in Phase 7.
+                  Start a Pomodoro session to record your first study block today.
                 </p>
-              </div>
-            </div>
-            <div className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground space-y-1.5">
-              <div className="flex items-center gap-1.5 font-medium text-foreground">
-                <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                Local-Only Privacy Guarantee
-              </div>
-              <p>
-                Video frames stay inside your browser and are never uploaded or
-                stored. You can pause monitoring anytime without stopping your timer.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+              ) : (
+                todaySessions.slice(0, 5).map((session) => {
+                  const subj = subjects.find((s) => s.id === session.subjectId);
+                  return (
+                    <div
+                      key={session.id}
+                      className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span>
+                          {subj?.name ?? "General"} (
+                          {SESSION_LABELS[session.sessionType]})
+                        </span>
+                      </div>
+                      <Badge variant="success">
+                        {Math.max(1, Math.round(session.actualDurationSeconds / 60))}{" "}
+                        min
+                      </Badge>
+                    </div>
+                  );
+                })
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

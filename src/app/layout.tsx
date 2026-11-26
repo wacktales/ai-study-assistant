@@ -3,6 +3,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { WorkspaceProvider } from "@/components/providers/workspace-provider";
+import { TimerProvider } from "@/components/providers/timer-provider";
 
 export const metadata: Metadata = {
   title: "StudyFlow — AI Study Assistant",
@@ -20,7 +21,9 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <ToastProvider>
-            <WorkspaceProvider>{children}</WorkspaceProvider>
+            <WorkspaceProvider>
+              <TimerProvider>{children}</TimerProvider>
+            </WorkspaceProvider>
           </ToastProvider>
         </ThemeProvider>
       </body>

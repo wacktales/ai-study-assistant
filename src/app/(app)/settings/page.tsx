@@ -31,6 +31,7 @@ import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useToast } from "@/components/ui/toast";
 import { useIsClient } from "@/lib/hooks/use-is-client";
 import { clearGuestWorkspace } from "@/lib/repository/guest-storage";
+import { requestBrowserNotificationPermission } from "@/lib/timer/notifications";
 import { profileSchema } from "@/lib/validation/study";
 import type { ThemePreference } from "@/types/study";
 
@@ -49,11 +50,43 @@ export default function SettingsPage() {
   const { showToast } = useToast();
 
   const [draftFullName, setDraftFullName] = React.useState<string | null>(null);
-  const [draftEducationLevel, setDraftEducationLevel] = React.useState<string | null>(null);
+  const [draftEducationLevel, setDraftEducationLevel] = React.useState<
+    string | null
+  >(null);
   const fullName = draftFullName ?? workspace?.profile.fullName ?? "";
   const educationLevel =
     draftEducationLevel ?? workspace?.profile.educationLevel ?? "High School";
+
+  // Timer & goal drafts
+  const [draftFocusMins, setDraftFocusMins] = React.useState<number | null>(
+    null,
+  );
+  const [draftShortBreak, setDraftShortBreak] = React.useState<number | null>(
+    null,
+  );
+  const [draftLongBreak, setDraftLongBreak] = React.useState<number | null>(
+    null,
+  );
+  const [draftLongInterval, setDraftLongInterval] = React.useState<
+    number | null
+  >(null);
+  const [draftDailyGoal, setDraftDailyGoal] = React.useState<number | null>(
+    null,
+  );
+
+  const focusMinutes =
+    draftFocusMins ?? workspace?.preferences.focusMinutes ?? 25;
+  const shortBreakMinutes =
+    draftShortBreak ?? workspace?.preferences.shortBreakMinutes ?? 5;
+  const longBreakMinutes =
+    draftLongBreak ?? workspace?.preferences.longBreakMinutes ?? 15;
+  const longBreakInterval =
+    draftLongInterval ?? workspace?.preferences.longBreakInterval ?? 4;
+  const dailyGoalMinutes =
+    draftDailyGoal ?? workspace?.preferences.dailyGoalMinutes ?? 120;
+
   const [savingProfile, setSavingProfile] = React.useState(false);
+  const [savingTimer, setSavingTimer] = React.useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = React.useState(false);
   const [deletingAccount, setDeletingAccount] = React.useState(false);
 
@@ -83,12 +116,69 @@ export default function SettingsPage() {
     }
   }
 
+  async function handleSaveTimerSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingTimer(true);
+    try {
+      await updatePreferences({
+        focusMinutes: Math.min(180, Math.max(1, focusMinutes)),
+        shortBreakMinutes: Math.min(60, Math.max(1, shortBreakMinutes)),
+        longBreakMinutes: Math.min(90, Math.max(1, longBreakMinutes)),
+        longBreakInterval: Math.min(10, Math.max(2, longBreakInterval)),
+        dailyGoalMinutes: Math.min(720, Math.max(10, dailyGoalMinutes)),
+      });
+      showToast({
+        title: "Timer & goal settings saved",
+        type: "success",
+      });
+    } catch (err) {
+      showToast({
+        title: "Could not save timer settings",
+        description: err instanceof Error ? err.message : undefined,
+        type: "error",
+      });
+    } finally {
+      setSavingTimer(false);
+    }
+  }
+
+  async function handleToggleBrowserNotifications() {
+    const current = workspace?.preferences.browserNotifications ?? false;
+    if (!current) {
+      const perm = await requestBrowserNotificationPermission();
+      if (perm === "unsupported") {
+        showToast({
+          title: "Not supported",
+          description: "This browser does not support desktop notifications.",
+          type: "error",
+        });
+        return;
+      }
+      if (perm !== "granted") {
+        showToast({
+          title: "Permission not granted",
+          description:
+            "Browser notifications were blocked. In-app sounds and banners still work.",
+          type: "info",
+        });
+        return;
+      }
+    }
+    await updatePreferences({ browserNotifications: !current });
+    showToast({
+      title: !current
+        ? "Browser notifications enabled"
+        : "Browser notifications disabled",
+      type: "success",
+    });
+  }
+
   async function handleThemeChange(option: ThemePreference) {
     setTheme(option);
     try {
       await updatePreferences({ theme: option });
     } catch {
-      // Theme still updates visually even if offline
+      // Theme still updates visually
     }
   }
 
@@ -129,7 +219,8 @@ export default function SettingsPage() {
       <div>
         <h2 className="text-2xl font-bold tracking-tight">Settings</h2>
         <p className="text-sm text-muted-foreground">
-          Manage your profile, appearance, data export, and privacy preferences.
+          Customize your profile, theme, Pomodoro durations, notifications, and
+          privacy controls.
         </p>
       </div>
 
@@ -142,7 +233,7 @@ export default function SettingsPage() {
             </CardTitle>
             <CardDescription>
               {isGuest
-                ? "You are currently in Guest Mode (saved locally in this browser)."
+                ? "Guest Mode (saved locally in this browser)."
                 : `Signed in as ${workspace?.profile.email ?? "User"}`}
             </CardDescription>
           </CardHeader>
@@ -236,15 +327,131 @@ export default function SettingsPage() {
               Timer & Notifications
             </CardTitle>
             <CardDescription>
-              Focus/break durations, daily goal, and notification controls
+              Configure Pomodoro durations, daily study goal, and alerts
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Bell className="h-4 w-4 text-primary" />
-            <span>
-              Interactive Pomodoro duration and reminder controls will be wired
-              here in Phase 3.
-            </span>
+          <CardContent className="space-y-4">
+            <form onSubmit={handleSaveTimerSettings} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="pref-focus" className="text-xs font-medium">
+                    Focus (min)
+                  </label>
+                  <Input
+                    id="pref-focus"
+                    type="number"
+                    min={1}
+                    max={180}
+                    value={focusMinutes}
+                    onChange={(e) => setDraftFocusMins(Number(e.target.value))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="pref-short" className="text-xs font-medium">
+                    Short Break (min)
+                  </label>
+                  <Input
+                    id="pref-short"
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={shortBreakMinutes}
+                    onChange={(e) => setDraftShortBreak(Number(e.target.value))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="pref-long" className="text-xs font-medium">
+                    Long Break (min)
+                  </label>
+                  <Input
+                    id="pref-long"
+                    type="number"
+                    min={1}
+                    max={90}
+                    value={longBreakMinutes}
+                    onChange={(e) => setDraftLongBreak(Number(e.target.value))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="pref-interval"
+                    className="text-xs font-medium"
+                  >
+                    Long Break Interval
+                  </label>
+                  <Input
+                    id="pref-interval"
+                    type="number"
+                    min={2}
+                    max={10}
+                    value={longBreakInterval}
+                    onChange={(e) =>
+                      setDraftLongInterval(Number(e.target.value))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="pref-goal" className="text-xs font-medium">
+                  Daily Study Goal (minutes)
+                </label>
+                <Input
+                  id="pref-goal"
+                  type="number"
+                  min={10}
+                  max={720}
+                  value={dailyGoalMinutes}
+                  onChange={(e) => setDraftDailyGoal(Number(e.target.value))}
+                />
+              </div>
+
+              <Button type="submit" disabled={savingTimer}>
+                <Save className="h-4 w-4" />
+                {savingTimer ? "Saving..." : "Save Timer Settings"}
+              </Button>
+            </form>
+
+            <div className="space-y-2 border-t border-border pt-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium">Sound Chime</span>
+                <Button
+                  size="sm"
+                  variant={
+                    workspace?.preferences.soundNotifications
+                      ? "default"
+                      : "outline"
+                  }
+                  onClick={() =>
+                    void updatePreferences({
+                      soundNotifications:
+                        !(workspace?.preferences.soundNotifications ?? true),
+                    })
+                  }
+                >
+                  {workspace?.preferences.soundNotifications ? "On" : "Off"}
+                </Button>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-medium">
+                  <Bell className="h-3.5 w-3.5 text-primary" />
+                  Desktop Notifications
+                </span>
+                <Button
+                  size="sm"
+                  variant={
+                    workspace?.preferences.browserNotifications
+                      ? "default"
+                      : "outline"
+                  }
+                  onClick={() => void handleToggleBrowserNotifications()}
+                >
+                  {workspace?.preferences.browserNotifications
+                    ? "Enabled"
+                    : "Enable"}
+                </Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
@@ -285,7 +492,11 @@ export default function SettingsPage() {
       <ConfirmDialog
         open={confirmDeleteOpen}
         onOpenChange={setConfirmDeleteOpen}
-        title={isGuest ? "Clear all local Guest Mode data?" : "Delete your account permanently?"}
+        title={
+          isGuest
+            ? "Clear all local Guest Mode data?"
+            : "Delete your account permanently?"
+        }
         description={
           isGuest
             ? "This removes all locally saved subjects, tasks, notes, flashcards, quizzes, and study sessions from this browser."

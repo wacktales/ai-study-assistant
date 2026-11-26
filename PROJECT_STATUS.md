@@ -1,14 +1,14 @@
 # Project Status
 
-**Current Phase:** Phase 2 — Authentication and Database (Completed)  
-**Next Phase:** Phase 3 — Core Productivity Features
+**Current Phase:** Phase 3 — Core Productivity Features (Completed)  
+**Next Phase:** Phase 4 — Learning Tools
 
 ## Phase Checklist
 
 - [x] Phase 0 — Planning and Architecture (Approved)
 - [x] Phase 1 — Project Setup and UI Foundation
 - [x] Phase 2 — Authentication and Database
-- [ ] Phase 3 — Core Productivity Features
+- [x] Phase 3 — Core Productivity Features
 - [ ] Phase 4 — Learning Tools
 - [ ] Phase 5 — Analytics and Gamification
 - [ ] Phase 6 — Webcam Integration
@@ -18,15 +18,15 @@
 
 ## Current Implementation Status
 
-- Installed `@supabase/supabase-js` and `@supabase/ssr`.
-- Created PostgreSQL migration `supabase/migrations/0001_initial_schema.sql` with all 11 tables, indexes, Row Level Security (RLS) policies (`auth.uid() = user_id`), and `handle_new_user()` trigger.
-- Implemented `src/proxy.ts` (Next.js 16 replacement for `middleware.ts`), auth callback (`/auth/callback`), Login, Register, Forgot Password, Reset Password, and Google OAuth button.
-- Implemented `WorkspaceProvider`, unified `StudyRepository` (`guest-storage.ts` + `supabase-repo.ts`), Guest Migration dialog (`migrate-guest.ts`), JSON data export, and server-only account deletion route (`/api/account/delete`).
+- Implemented drift-free wall-clock Pomodoro engine (`src/lib/timer/pomodoro.ts`) + global `TimerProvider` (`src/components/providers/timer-provider.tsx`) supporting Focus, Short Break, Long Break, Subject/Task linking, Web Audio completion chime, and optional Browser Notifications.
+- Built interactive Focus Room (`src/app/(app)/focus/page.tsx`) with Start/Pause/Resume/Reset/Finish Early controls and today's session history.
+- Built full Academic Planner (`src/app/(app)/planner/page.tsx`) with Subject management, Tasks & Assignments CRUD + filters, Examination Countdowns, and interactive Monthly Calendar view.
+- Wired Dashboard (`src/app/(app)/dashboard/page.tsx`) and Settings (`src/app/(app)/settings/page.tsx`) to live `WorkspaceProvider` state and configurable timer/daily-goal/notification preferences.
 
 ## Known Issues / Pending External Actions
 
-- Live cloud authentication and PostgreSQL persistence require the user's Supabase project URL/key in `.env.local` and running `supabase/migrations/0001_initial_schema.sql` in Supabase SQL Editor. Guest Mode works offline/locally without waiting.
+- Live Supabase cloud sync awaits user `.env.local` credentials; Guest Mode persists all Phase 3 features locally.
 
 ## Exact Next Task
 
-Start **Phase 3 — Core Productivity Features**: drift-free Pomodoro timer, configurable timer settings, Focus/Break session recording, Subject management, Tasks & Assignments CRUD, Daily Goals, Calendar view, Exam Countdowns, and break/completion notifications.
+Begin **Phase 4 — Learning Tools**: build interactive Notes editor (with search, subject filter, tags, pin/delete), Flashcards deck creator + flip/review experience, and Quiz builder + runner (MCQ & True/False, automatic scoring, wrong-answer review, attempt history) without AI-generated content yet.
