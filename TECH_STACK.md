@@ -18,9 +18,9 @@
 | `lucide-react` | `^1.80.0` | Crisp SVG icons | Tree-shakable |
 | `zod` | `^4.6.7` | Schema validation | Shared client/server input validation |
 | `vitest` + Testing Library | `^5.1.2` | Unit & component testing | Configured with `@types/node@^24` for peer compatibility |
+| `@supabase/supabase-js` & `@supabase/ssr` | `latest` | Auth & PostgreSQL RLS | Cookie-based SSR session management + Next 16 `proxy.ts` |
 
 ## Planned Additions
 
-- **Phase 2:** `@supabase/supabase-js`, `@supabase/ssr`
 - **Phase 5:** Lightweight SVG/React analytics charts (or `recharts` verified for React 19 compatibility)
 - **Phase 7:** `@mediapipe/tasks-vision` (unified `FaceLandmarker`, `HandLandmarker`, `ObjectDetector`)

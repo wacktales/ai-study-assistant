@@ -1,32 +1,34 @@
 "use client";
 
 import * as React from "react";
-import { Menu, X } from "lucide-react";
+import { LogIn, LogOut, Menu, UserCheck, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { AppSidebar, NAV_ITEMS } from "./app-sidebar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useWorkspace } from "@/components/providers/workspace-provider";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
   children: React.ReactNode;
-  headerRight?: React.ReactNode;
-  modeBadge?: string;
 }
 
-export function AppShell({
-  children,
-  headerRight,
-  modeBadge = "UI Preview Mode",
-}: AppShellProps) {
+export function AppShell({ children }: AppShellProps) {
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const pathname = usePathname();
+  const router = useRouter();
+  const { workspace, isGuest, signOut } = useWorkspace();
 
   const currentNav = NAV_ITEMS.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
+
+  async function handleSignOut() {
+    await signOut();
+    router.push("/login");
+  }
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -101,11 +103,33 @@ export function AppShell({
             <h1 className="text-lg font-semibold tracking-tight">
               {currentNav?.label ?? "StudyFlow"}
             </h1>
-            <Badge variant="secondary" className="hidden sm:inline-flex">
-              {modeBadge}
-            </Badge>
+            {isGuest ? (
+              <Badge variant="warning" className="hidden sm:inline-flex">
+                <UserCheck className="h-3 w-3" />
+                Guest Mode (Local)
+              </Badge>
+            ) : (
+              <Badge variant="success" className="hidden sm:inline-flex">
+                Cloud Synced · {workspace?.profile.fullName ?? "Student"}
+              </Badge>
+            )}
           </div>
-          <div className="flex items-center gap-2">{headerRight}</div>
+
+          <div className="flex items-center gap-2">
+            {isGuest ? (
+              <Link href="/login">
+                <Button variant="outline" size="sm">
+                  <LogIn className="h-3.5 w-3.5" />
+                  Sign In / Sync
+                </Button>
+              </Link>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={handleSignOut}>
+                <LogOut className="h-3.5 w-3.5" />
+                Sign Out
+              </Button>
+            )}
+          </div>
         </header>
 
         <main className="flex-1 p-4 md:p-6">

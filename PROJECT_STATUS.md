@@ -1,13 +1,13 @@
 # Project Status
 
-**Current Phase:** Phase 1 — Project Setup and UI Foundation (Completed)  
-**Next Phase:** Phase 2 — Authentication and Database
+**Current Phase:** Phase 2 — Authentication and Database (Completed)  
+**Next Phase:** Phase 3 — Core Productivity Features
 
 ## Phase Checklist
 
 - [x] Phase 0 — Planning and Architecture (Approved)
 - [x] Phase 1 — Project Setup and UI Foundation
-- [ ] Phase 2 — Authentication and Database
+- [x] Phase 2 — Authentication and Database
 - [ ] Phase 3 — Core Productivity Features
 - [ ] Phase 4 — Learning Tools
 - [ ] Phase 5 — Analytics and Gamification
@@ -18,16 +18,15 @@
 
 ## Current Implementation Status
 
-- Next.js `16.4.6` App Router + React `19.3.0` + TypeScript + Tailwind CSS `v4` configured.
-- Theme switching (`light` / `dark` / `system`) configured via `next-themes` and `@custom-variant dark`.
-- Reusable UI primitive library created (`button`, `card`, `badge`, `input`, `dialog`, `tabs`, `progress`, `empty-state`, `skeleton`, `toast`).
-- Sidebar desktop layout + responsive mobile drawer + all 6 primary pages implemented with placeholder preview data.
+- Installed `@supabase/supabase-js` and `@supabase/ssr`.
+- Created PostgreSQL migration `supabase/migrations/0001_initial_schema.sql` with all 11 tables, indexes, Row Level Security (RLS) policies (`auth.uid() = user_id`), and `handle_new_user()` trigger.
+- Implemented `src/proxy.ts` (Next.js 16 replacement for `middleware.ts`), auth callback (`/auth/callback`), Login, Register, Forgot Password, Reset Password, and Google OAuth button.
+- Implemented `WorkspaceProvider`, unified `StudyRepository` (`guest-storage.ts` + `supabase-repo.ts`), Guest Migration dialog (`migrate-guest.ts`), JSON data export, and server-only account deletion route (`/api/account/delete`).
 
 ## Known Issues / Pending External Actions
 
-- Supabase project credentials (`.env.local`) and Google OAuth configuration will be needed for live cloud authentication in Phase 2 (offline/Guest Mode will work immediately).
-- Private GitHub repository creation and initial push require user approval/setup on GitHub.
+- Live cloud authentication and PostgreSQL persistence require the user's Supabase project URL/key in `.env.local` and running `supabase/migrations/0001_initial_schema.sql` in Supabase SQL Editor. Guest Mode works offline/locally without waiting.
 
 ## Exact Next Task
 
-Run Phase 1 verification (`tsc`, `lint`, `vitest`, `build`), initialize local Git with an initial Phase 1 commit, present Phase 1 report (including beginner-friendly private GitHub repository creation instructions), and automatically begin Phase 2.
+Start **Phase 3 — Core Productivity Features**: drift-free Pomodoro timer, configurable timer settings, Focus/Break session recording, Subject management, Tasks & Assignments CRUD, Daily Goals, Calendar view, Exam Countdowns, and break/completion notifications.

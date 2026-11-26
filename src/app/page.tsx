@@ -1,11 +1,16 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
   CalendarDays,
   GraduationCap,
+  LogIn,
   ShieldCheck,
   Timer,
+  UserCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,8 +19,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useWorkspace } from "@/components/providers/workspace-provider";
 
 export default function HomePage() {
+  const router = useRouter();
+  const { enterGuestMode, isGuest, workspace } = useWorkspace();
+
+  async function handleGuestLaunch() {
+    await enterGuestMode();
+    router.push("/dashboard");
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       <header className="border-b border-border bg-card/80 backdrop-blur-sm">
@@ -26,13 +40,28 @@ export default function HomePage() {
             </div>
             <span>StudyFlow</span>
           </div>
-          <div className="flex items-center gap-3">
-            <Link href="/dashboard">
-              <Button>
-                Open Workspace
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+          <div className="flex items-center gap-2">
+            {!isGuest && workspace ? (
+              <Link href="/dashboard">
+                <Button>
+                  Open Dashboard
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <Link href="/login">
+                  <Button variant="ghost">
+                    <LogIn className="h-4 w-4" />
+                    Sign In
+                  </Button>
+                </Link>
+                <Button onClick={handleGuestLaunch}>
+                  Continue as Guest
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -53,15 +82,14 @@ export default function HomePage() {
               on-device webcam focus indicators—without ever uploading your video.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
-              <Link href="/dashboard">
-                <Button size="lg">
-                  Launch Dashboard
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/focus">
+              <Button size="lg" onClick={handleGuestLaunch}>
+                <UserCheck className="h-4 w-4" />
+                Start in Guest Mode
+              </Button>
+              <Link href="/login">
                 <Button size="lg" variant="outline">
-                  Enter Focus Room
+                  <LogIn className="h-4 w-4" />
+                  Sign In / Create Account
                 </Button>
               </Link>
             </div>

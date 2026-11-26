@@ -1,5 +1,14 @@
 # Changelog
 
+## [Phase 2] — 2026-11-26
+### Added
+- Installed `@supabase/supabase-js` and `@supabase/ssr`.
+- Created `supabase/migrations/0001_initial_schema.sql` covering `profiles`, `preferences`, `subjects`, `tasks`, `examinations`, `study_sessions`, `notes`, `flashcards`, `quizzes`, `quiz_questions`, and `quiz_attempts` with strict RLS policies and auto-profile trigger.
+- Added Next.js 16 `src/proxy.ts` session refresh & route guard supporting both authenticated users and Guest Mode.
+- Implemented `/login`, `/register`, `/forgot-password`, `/reset-password`, `/auth/callback` (PKCE + Google OAuth), and `/api/account/delete` (server-only service-role route).
+- Built `WorkspaceProvider`, `guest-storage.ts`, `supabase-repo.ts`, `migrate-guest.ts` + `GuestMigrationDialog`, JSON export, and Profile editing in Settings.
+- Added Phase 2 unit tests (`src/__tests__/phase2.test.ts`).
+
 ## [Phase 1] — 2026-11-26
 ### Added
 - Scaffolded Next.js 16.4.6 + React 19.3 + TypeScript + Tailwind CSS v4 project.

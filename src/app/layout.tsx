@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
+import { WorkspaceProvider } from "@/components/providers/workspace-provider";
 
 export const metadata: Metadata = {
   title: "StudyFlow — AI Study Assistant",
@@ -18,7 +19,9 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            <WorkspaceProvider>{children}</WorkspaceProvider>
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>
