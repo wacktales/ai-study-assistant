@@ -12,8 +12,14 @@ import {
   createSummaryTracker,
   updateMonitoringSummary,
 } from "./distraction-fusion";
+import {
+  createAlarmState,
+  updateAlarmState,
+  type DistractionAlarmState,
+} from "./distraction-alarm";
 import { loadVisionModels, type VisionModelsBundle } from "./vision-runtime";
 import type { MLFeatureFlags, MLTelemetrySnapshot } from "./types";
+import type { DistractionAlarmSensitivity } from "@/types/study";
 
 export function createIdleTelemetrySnapshot(): MLTelemetrySnapshot {
   return {
@@ -48,8 +54,22 @@ export function createIdleTelemetrySnapshot(): MLTelemetrySnapshot {
       phoneDetectedPossible: false,
     },
     sessionSummary: createSummaryTracker().summary,
+    alarmLevel: "none",
+    alarmContributors: {
+      lookingAway: 0,
+      drowsiness: 0,
+      phone: 0,
+      eyeClosure: 0,
+      noFace: 0,
+    },
     error: null,
   };
+}
+
+export interface AlarmPreferences {
+  enabled: boolean;
+  soundEnabled: boolean;
+  sensitivity: DistractionAlarmSensitivity;
 }
 
 export class FocusVisionEngine {
@@ -59,16 +79,20 @@ export class FocusVisionEngine {
   private faceEyeState = createFaceEyeTrackerState();
   private handPhoneState = createHandPhoneTrackerState();
   private summaryState = createSummaryTracker();
+  private alarmState: DistractionAlarmState = createAlarmState();
   private lastObjectDetectMs = 0;
   private cachedObjects: ObjectDetectionBox[] = [];
   private flags: MLFeatureFlags;
+  private alarmPrefs: AlarmPreferences;
   private onUpdate: (snapshot: MLTelemetrySnapshot) => void;
 
   constructor(
     flags: MLFeatureFlags,
+    alarmPrefs: AlarmPreferences,
     onUpdate: (snapshot: MLTelemetrySnapshot) => void,
   ) {
     this.flags = flags;
+    this.alarmPrefs = alarmPrefs;
     this.onUpdate = onUpdate;
   }
 
@@ -76,12 +100,21 @@ export class FocusVisionEngine {
     this.flags = flags;
   }
 
+  public updateAlarmPrefs(prefs: AlarmPreferences): void {
+    this.alarmPrefs = prefs;
+  }
+
   public getSessionSummary() {
     return this.summaryState.summary;
   }
 
+  public getAlarmState(): DistractionAlarmState {
+    return this.alarmState;
+  }
+
   public resetSessionSummary(): void {
     this.summaryState = createSummaryTracker();
+    this.alarmState = createAlarmState();
   }
 
   public async start(videoElement: HTMLVideoElement): Promise<void> {
@@ -178,11 +211,11 @@ export class FocusVisionEngine {
           handsLandmarks = handResult.landmarks ?? [];
         }
 
-        // 10. Smartphone Detection (throttled ~1.5 FPS to keep CPU/GPU cool)
+        // 10. Smartphone Detection (throttled ~2 FPS to keep CPU/GPU cool)
         if (
           this.flags.phoneDetection &&
           this.bundle.objectDetector &&
-          wallMs - this.lastObjectDetectMs >= 650
+          wallMs - this.lastObjectDetectMs >= 500
         ) {
           this.lastObjectDetectMs = wallMs;
           const objResult = this.bundle.objectDetector.detectForVideo(
@@ -193,6 +226,14 @@ export class FocusVisionEngine {
             (det.categories ?? []).map((c) => ({
               categoryName: c.categoryName ?? "",
               score: c.score ?? 0,
+              boundingBox: det.boundingBox
+                ? {
+                    x: (det.boundingBox.originX ?? 0) / videoElement.videoWidth,
+                    y: (det.boundingBox.originY ?? 0) / videoElement.videoHeight,
+                    width: (det.boundingBox.width ?? 0) / videoElement.videoWidth,
+                    height: (det.boundingBox.height ?? 0) / videoElement.videoHeight,
+                  }
+                : undefined,
             })),
           );
         } else if (!this.flags.phoneDetection) {
@@ -224,6 +265,27 @@ export class FocusVisionEngine {
           wallMs,
         );
 
+        // 12. Distraction Alarm System
+        this.alarmState = updateAlarmState(
+          this.alarmState,
+          combined.status,
+          faceOut.analysis.prolongedEyeClosureDetected,
+          wallMs,
+          this.alarmPrefs.sensitivity,
+          this.alarmPrefs.enabled,
+        );
+
+        // Increment alert event counter in session summary
+        if (this.alarmState.alarmTriggeredThisTick) {
+          this.summaryState = {
+            ...this.summaryState,
+            summary: {
+              ...this.summaryState.summary,
+              alertEvents: this.summaryState.summary.alertEvents + 1,
+            },
+          };
+        }
+
         const elapsedMs = Math.max(1, performance.now() - nowMs);
         const estimatedFps = Math.min(8, Math.round(1000 / Math.max(140, elapsedMs)));
 
@@ -236,6 +298,8 @@ export class FocusVisionEngine {
           faceEye: faceOut.analysis,
           handPhone: handPhoneOut.analysis,
           sessionSummary: this.summaryState.summary,
+          alarmLevel: this.alarmState.level,
+          alarmContributors: this.alarmState.contributors,
           error: null,
         });
       } catch {

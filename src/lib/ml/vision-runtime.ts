@@ -72,8 +72,8 @@ export async function loadVisionModels(options: {
       ObjectDetector.createFromOptions(vision, {
         baseOptions: { modelAssetPath: OBJECT_MODEL_URL, delegate },
         runningMode: "VIDEO",
-        scoreThreshold: 0.45,
-        maxResults: 3,
+        scoreThreshold: 0.25,
+        maxResults: 5,
         categoryAllowlist: ["cell phone"],
       }),
     );

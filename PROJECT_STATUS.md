@@ -1,7 +1,7 @@
 # Project Status
 
-**Current Phase:** Visual Redesign — Dribbble E-Learning Dashboard Integration (Completed)  
-**Overall Project Status:** All Phases 0–9 Complete + Visual Redesign Applied & Verified Locally
+**Current Phase:** Post-Phase 9 Enhancements — Distraction Alarm & Phone Detection Improvements (Completed)  
+**Overall Project Status:** All Phases 0–9 Complete + Visual Redesign + Distraction Alarm + Phone Detection Improvements — Verified Locally
 
 ## Phase Checklist
 
@@ -16,12 +16,17 @@
 - [x] Phase 8 — Focus Monitoring Dashboard
 - [x] Phase 9 — Final Polish, Testing, and Deployment Preparation
 - [x] Visual Redesign — Dribbble E-Learning Dashboard Integration
+- [x] Enhancement — Automatic Distraction Alarm System
+- [x] Enhancement — Improved Horizontal Smartphone Detection
 
 ## Summary of Completed System
 
 - All 6 primary routes (`/dashboard`, `/focus`, `/learning`, `/planner`, `/progress`, `/settings`), authentication routes (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/auth/callback`), and `/api/account/delete` implemented and verified.
 - Complete PostgreSQL migration + RLS policies (`supabase/migrations/0001_initial_schema.sql`), Guest Mode + safe migration, drift-free Pomodoro timer, Notes/Flashcards/Quizzes, Analytics/Streaks/Achievements, Webcam integration, and `@mediapipe/tasks-vision` local CV pipeline.
+- Configurable distraction alarm system with sliding time window, escalating visual/audio alerts, cooldown, sensitivity levels, and contributing signal tracking.
+- Improved smartphone detection with orientation-aware thresholds, hand-phone spatial correlation, and EMA temporal smoothing for reliable landscape phone detection.
 - Security headers, global error boundary (`src/app/(app)/error.tsx`), 404 page (`src/app/not-found.tsx`), and full documentation updated.
+- 50 automated tests passing; TypeScript 0 errors; ESLint 0 errors; production build successful.
 
 ## Pending Manual / External User Actions
 

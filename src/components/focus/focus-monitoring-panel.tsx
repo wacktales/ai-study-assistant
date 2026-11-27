@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import {
   Activity,
+  AlertTriangle,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -11,6 +12,8 @@ import {
   PauseCircle,
   PlayCircle,
   Smartphone,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { WebcamPanel, type CameraStatus } from "./webcam-panel";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +30,10 @@ import {
   type FocusIndicatorStatus,
   type MLTelemetrySnapshot,
 } from "@/lib/ml/types";
+import {
+  formatContributors,
+  playDistractionAlarm,
+} from "@/lib/ml/distraction-alarm";
 
 function badgeVariantForStatus(status: FocusIndicatorStatus) {
   switch (status) {
@@ -45,7 +52,7 @@ function badgeVariantForStatus(status: FocusIndicatorStatus) {
 }
 
 export function FocusMonitoringPanel() {
-  const { workspace } = useWorkspace();
+  const { workspace, updatePreferences } = useWorkspace();
   const { setMonitoringReporter } = useTimer();
   const { showToast } = useToast();
 
@@ -63,6 +70,19 @@ export function FocusMonitoringPanel() {
     [workspace?.preferences.mlFeatureFlags],
   );
 
+  const alarmPrefs = React.useMemo(
+    () => ({
+      enabled: workspace?.preferences.distractionAlarmEnabled ?? true,
+      soundEnabled: workspace?.preferences.distractionAlarmSoundEnabled ?? true,
+      sensitivity: workspace?.preferences.distractionAlarmSensitivity ?? "medium" as const,
+    }),
+    [
+      workspace?.preferences.distractionAlarmEnabled,
+      workspace?.preferences.distractionAlarmSoundEnabled,
+      workspace?.preferences.distractionAlarmSensitivity,
+    ],
+  );
+
   const [cameraStatus, setCameraStatus] = React.useState<CameraStatus>("off");
   const [aiPaused, setAiPaused] = React.useState(false);
   const [showLimitations, setShowLimitations] = React.useState(false);
@@ -72,7 +92,6 @@ export function FocusMonitoringPanel() {
 
   const videoElRef = React.useRef<HTMLVideoElement | null>(null);
   const engineRef = React.useRef<FocusVisionEngine | null>(null);
-  const lastAlertAtRef = React.useRef<Record<string, number>>({});
 
   // Register aggregate monitoring reporter with TimerProvider (zero raw images stored)
   React.useEffect(() => {
@@ -88,10 +107,44 @@ export function FocusMonitoringPanel() {
     return () => setMonitoringReporter(null);
   }, [cameraStatus, aiPaused, setMonitoringReporter]);
 
-  // Keep flags synced with live engine
+  // Keep flags and alarm prefs synced with live engine
   React.useEffect(() => {
     engineRef.current?.updateFlags(mlFlags);
   }, [mlFlags]);
+
+  React.useEffect(() => {
+    engineRef.current?.updateAlarmPrefs(alarmPrefs);
+  }, [alarmPrefs]);
+
+  // Handle alarm sound playback from telemetry updates
+  const prevAlarmLevelRef = React.useRef<string>("none");
+  React.useEffect(() => {
+    const prevLevel = prevAlarmLevelRef.current;
+    const currentLevel = telemetry.alarmLevel;
+    prevAlarmLevelRef.current = currentLevel;
+
+    if (currentLevel === "alarm" && prevLevel !== "alarm") {
+      // Show warning toast
+      const contributorText = formatContributors(telemetry.alarmContributors);
+      showToast({
+        title: "⚠️ Distraction alert",
+        description: `Multiple distraction signals detected: ${contributorText}. Consider refocusing.`,
+        type: "error",
+      });
+
+      // Play alarm sound if enabled
+      if (alarmPrefs.soundEnabled && alarmPrefs.enabled) {
+        playDistractionAlarm();
+      }
+    } else if (currentLevel === "warning" && prevLevel === "none") {
+      showToast({
+        title: "Focus check",
+        description:
+          "Several distraction indicators building up. Try to refocus on your task.",
+        type: "info",
+      });
+    }
+  }, [telemetry.alarmLevel, telemetry.alarmContributors, alarmPrefs.soundEnabled, alarmPrefs.enabled, showToast]);
 
   // Start / stop local MediaPipe loop when camera becomes active or monitoring is paused
   React.useEffect(() => {
@@ -101,34 +154,8 @@ export function FocusMonitoringPanel() {
       return;
     }
 
-    const engine = new FocusVisionEngine(mlFlags, (snapshot) => {
+    const engine = new FocusVisionEngine(mlFlags, alarmPrefs, (snapshot) => {
       setTelemetry(snapshot);
-
-      // Gentle, cooldown-gated non-intrusive reminders (at most once per 45s per type)
-      const now = Date.now();
-      if (
-        snapshot.status === "phone_present_possible" &&
-        now - (lastAlertAtRef.current.phone ?? 0) > 45_000
-      ) {
-        lastAlertAtRef.current.phone = now;
-        showToast({
-          title: "Phone noticed in camera view",
-          description:
-            "If it's a calculator or reference, carry on. Otherwise you can set it aside until break.",
-          type: "info",
-        });
-      } else if (
-        snapshot.status === "drowsiness_possible" &&
-        now - (lastAlertAtRef.current.drowsy ?? 0) > 60_000
-      ) {
-        lastAlertAtRef.current.drowsy = now;
-        showToast({
-          title: "Possible fatigue detected",
-          description:
-            "Consider resting your eyes or taking a short stretch break.",
-          type: "info",
-        });
-      }
     });
 
     engineRef.current = engine;
@@ -137,7 +164,15 @@ export function FocusMonitoringPanel() {
     return () => {
       engine.stop();
     };
-  }, [cameraStatus, aiPaused, mlFlags, showToast]);
+  }, [cameraStatus, aiPaused, mlFlags, alarmPrefs]);
+
+  // Determine alarm border styling
+  const alarmBorderClass =
+    telemetry.alarmLevel === "alarm"
+      ? "border-red-500 dark:border-red-500 ring-1 ring-red-500/30"
+      : telemetry.alarmLevel === "warning"
+        ? "border-amber-500 dark:border-amber-500 ring-1 ring-amber-500/30"
+        : "border-border";
 
   return (
     <WebcamPanel
@@ -180,7 +215,7 @@ export function FocusMonitoringPanel() {
           )}
         </div>
 
-        <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
+        <div className={`rounded-xl border bg-muted/30 p-3 space-y-2 transition-colors ${alarmBorderClass}`}>
           <div className="flex items-center justify-between gap-2">
             <Badge variant={badgeVariantForStatus(telemetry.status)}>
               {aiPaused ? "AI Monitoring Paused" : telemetry.headline}
@@ -228,6 +263,48 @@ export function FocusMonitoringPanel() {
           )}
         </div>
 
+        {/* Distraction Alarm Warning Banner */}
+        {telemetry.alarmLevel !== "none" && cameraStatus === "active" && !aiPaused && (
+          <div
+            className={`rounded-xl p-3 text-xs space-y-1.5 ${
+              telemetry.alarmLevel === "alarm"
+                ? "bg-red-500/10 border border-red-500/40 text-red-700 dark:text-red-300"
+                : "bg-amber-500/10 border border-amber-500/40 text-amber-700 dark:text-amber-300"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 font-semibold">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                {telemetry.alarmLevel === "alarm"
+                  ? "Distraction Alert"
+                  : "Focus Check"}
+              </span>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 opacity-70 hover:opacity-100 cursor-pointer"
+                onClick={() => {
+                  void updatePreferences({
+                    distractionAlarmSoundEnabled: !alarmPrefs.soundEnabled,
+                  });
+                }}
+                title={alarmPrefs.soundEnabled ? "Mute alarm sound" : "Enable alarm sound"}
+              >
+                {alarmPrefs.soundEnabled ? (
+                  <Volume2 className="h-3.5 w-3.5" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+            <p>{formatContributors(telemetry.alarmContributors)}</p>
+            <p className="opacity-70">
+              {telemetry.alarmLevel === "alarm"
+                ? "Consider putting distractions aside and returning your attention to your study material."
+                : "Some distraction signals are accumulating. Try to stay focused."}
+            </p>
+          </div>
+        )}
+
         {/* Session Summary Counters */}
         {telemetry.sessionSummary.activeMonitoringSeconds > 0 && (
           <div className="rounded-xl border border-border p-3 text-xs space-y-1">
@@ -237,6 +314,8 @@ export function FocusMonitoringPanel() {
               s · Looking away: {telemetry.sessionSummary.lookingAwayEvents} ·
               Fatigue prompts: {telemetry.sessionSummary.drowsinessIndicators} ·
               Phone notices: {telemetry.sessionSummary.phoneDetectedEvents}
+              {telemetry.sessionSummary.alertEvents > 0 &&
+                ` · Alerts: ${telemetry.sessionSummary.alertEvents}`}
             </p>
           </div>
         )}

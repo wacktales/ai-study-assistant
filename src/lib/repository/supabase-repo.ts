@@ -140,6 +140,15 @@ export function createSupabaseRepository(
               ...DEFAULT_PREFERENCES.mlFeatureFlags,
               ...(prefRow.ml_feature_flags ?? {}),
             },
+            distractionAlarmEnabled:
+              prefRow.distraction_alarm_enabled ??
+              DEFAULT_PREFERENCES.distractionAlarmEnabled,
+            distractionAlarmSoundEnabled:
+              prefRow.distraction_alarm_sound_enabled ??
+              DEFAULT_PREFERENCES.distractionAlarmSoundEnabled,
+            distractionAlarmSensitivity:
+              prefRow.distraction_alarm_sensitivity ??
+              DEFAULT_PREFERENCES.distractionAlarmSensitivity,
           }
         : { ...DEFAULT_PREFERENCES };
 

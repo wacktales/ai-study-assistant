@@ -87,6 +87,7 @@ export function createSummaryTracker(): SummaryTracker {
       drowsinessIndicators: 0,
       phoneDetectedEvents: 0,
       combinedDistractionIndicators: 0,
+      alertEvents: 0,
     },
     lastStatus: "idle",
     lastTickMs: null,

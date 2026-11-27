@@ -1,5 +1,31 @@
 # Changelog
 
+## [Enhancement] — 2026-11-27
+### Automatic Distraction Alarm System
+- Created `src/lib/ml/distraction-alarm.ts` with configurable sliding time window, weighted signal accumulation, escalating alarm levels (none → warning → alarm), cooldown system, and contributing signal tracking.
+- Added alarm preferences to `UserPreferences`: `distractionAlarmEnabled`, `distractionAlarmSoundEnabled`, `distractionAlarmSensitivity` ("low" / "medium" / "high").
+- Integrated alarm state into `FocusVisionEngine` tick loop alongside existing distraction fusion.
+- Updated `FocusMonitoringPanel` with visual warning/alarm banners (amber/red), contributing signal display, inline mute toggle, and toast notifications on alarm level transitions.
+- Added Web Audio API two-tone alert sound (`playDistractionAlarm()`) distinct from the timer completion chime.
+- Added alarm settings card in Settings page with on/off toggles and sensitivity selector.
+- Added `alertEvents` counter to `MonitoringSessionSummary` for session-level tracking.
+- Updated guest storage, Supabase repository, and default preferences for new alarm fields.
+
+### Improved Horizontal Smartphone Detection
+- Lowered ObjectDetector `scoreThreshold` from `0.45` to `0.25` and increased `maxResults` from `3` to `5` to capture more candidate detections.
+- Added bounding box analysis to `analyzeHandsAndPhone()` with orientation-aware thresholds: portrait phones accepted at ≥0.40 confidence, landscape phones accepted at ≥0.25 when corroborated by hand landmark proximity.
+- Implemented hand-phone spatial correlation: detections overlapping hand landmark regions receive a confidence boost for partially occluded phones.
+- Added exponential moving average (EMA) temporal smoothing (`alpha = 0.35`) to phone confidence scores, replacing binary detection tracking. This smooths out intermittent landscape detections across frames.
+- Reduced object detection throttle from 650ms (~1.5 FPS) to 500ms (~2 FPS) for more detection opportunities.
+- Normalized bounding box coordinates relative to video dimensions for accurate spatial analysis.
+
+### Tests
+- Added `src/__tests__/distraction-alarm.test.ts` (16 tests): threshold accumulation, alarm cooldown, auto-reset, disabled alarm, sensitivity levels, signal stacking, contributor formatting.
+- Added `src/__tests__/phone-detection.test.ts` (11 tests): portrait detection, landscape + hand corroboration, partial occlusion, no-phone, false-positive filtering, EMA smoothing, detection without bounding box.
+- Updated `src/__tests__/phase9-e2e-workflows.test.ts` for new `alertEvents` field.
+- Total test count: 50 (up from 23). All pass.
+- Verified: TypeScript 0 errors, ESLint 0 errors, production build 16/16 routes.
+
 ## [Redesign] — 2026-11-26
 ### Visual Redesign (Dribbble E-Learning Dashboard)
 - Redesigned the entire application to match the Dribbble dark-mode e-learning dashboard reference and Google AI Studio prototype.

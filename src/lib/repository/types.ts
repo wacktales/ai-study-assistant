@@ -22,6 +22,9 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   soundNotifications: true,
   browserNotifications: false,
   webcamMonitoringDefault: false,
+  distractionAlarmEnabled: true,
+  distractionAlarmSoundEnabled: true,
+  distractionAlarmSensitivity: "medium",
   mlFeatureFlags: {
     faceDetection: true,
     eyeTracking: true,

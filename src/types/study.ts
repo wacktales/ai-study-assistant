@@ -15,6 +15,8 @@ export interface UserProfile {
   isGuest: boolean;
 }
 
+export type DistractionAlarmSensitivity = "low" | "medium" | "high";
+
 export interface UserPreferences {
   theme: ThemePreference;
   focusMinutes: number;
@@ -25,6 +27,9 @@ export interface UserPreferences {
   soundNotifications: boolean;
   browserNotifications: boolean;
   webcamMonitoringDefault: boolean;
+  distractionAlarmEnabled: boolean;
+  distractionAlarmSoundEnabled: boolean;
+  distractionAlarmSensitivity: DistractionAlarmSensitivity;
   mlFeatureFlags: {
     faceDetection: boolean;
     eyeTracking: boolean;
@@ -75,6 +80,7 @@ export interface MonitoringSessionSummary {
   drowsinessIndicators: number;
   phoneDetectedEvents: number;
   combinedDistractionIndicators: number;
+  alertEvents: number;
 }
 
 export interface StudySession {

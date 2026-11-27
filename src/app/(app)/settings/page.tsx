@@ -15,6 +15,7 @@ import {
   Timer,
   Trash2,
   User,
+  Volume2,
 } from "lucide-react";
 import {
   Card,
@@ -33,7 +34,7 @@ import { useIsClient } from "@/lib/hooks/use-is-client";
 import { clearGuestWorkspace } from "@/lib/repository/guest-storage";
 import { requestBrowserNotificationPermission } from "@/lib/timer/notifications";
 import { profileSchema } from "@/lib/validation/study";
-import type { ThemePreference } from "@/types/study";
+import type { DistractionAlarmSensitivity, ThemePreference } from "@/types/study";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -513,6 +514,73 @@ export default function SettingsPage() {
                   </div>
                 );
               })}
+            </div>
+
+            {/* Distraction Alarm Settings */}
+            <div className="space-y-2 border-b border-border pb-3">
+              <span className="flex items-center gap-2 text-xs font-semibold">
+                <Volume2 className="h-4 w-4 text-primary" />
+                Distraction Alarm
+              </span>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium">Distraction Alarm</span>
+                <Button
+                  size="sm"
+                  variant={
+                    workspace?.preferences.distractionAlarmEnabled !== false
+                      ? "default"
+                      : "outline"
+                  }
+                  onClick={() =>
+                    void updatePreferences({
+                      distractionAlarmEnabled:
+                        !(workspace?.preferences.distractionAlarmEnabled ?? true),
+                    })
+                  }
+                >
+                  {workspace?.preferences.distractionAlarmEnabled !== false ? "On" : "Off"}
+                </Button>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium">Audible Alarm Sound</span>
+                <Button
+                  size="sm"
+                  variant={
+                    workspace?.preferences.distractionAlarmSoundEnabled !== false
+                      ? "default"
+                      : "outline"
+                  }
+                  onClick={() =>
+                    void updatePreferences({
+                      distractionAlarmSoundEnabled:
+                        !(workspace?.preferences.distractionAlarmSoundEnabled ?? true),
+                    })
+                  }
+                >
+                  {workspace?.preferences.distractionAlarmSoundEnabled !== false ? "On" : "Off"}
+                </Button>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium">Alert Sensitivity</span>
+                <Select
+                  value={workspace?.preferences.distractionAlarmSensitivity ?? "medium"}
+                  onChange={(e) =>
+                    void updatePreferences({
+                      distractionAlarmSensitivity: e.target.value as DistractionAlarmSensitivity,
+                    })
+                  }
+                  className="w-28"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </Select>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                When enabled, visual warnings and optional sound alerts trigger
+                when multiple distraction signals accumulate. Higher sensitivity
+                detects distractions sooner.
+              </p>
             </div>
 
             <div className="flex flex-wrap gap-2">

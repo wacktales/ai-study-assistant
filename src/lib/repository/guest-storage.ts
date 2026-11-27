@@ -72,6 +72,10 @@ export function readGuestWorkspace(): StudyWorkspaceSnapshot {
           ...base.preferences.mlFeatureFlags,
           ...(parsed.preferences?.mlFeatureFlags ?? {}),
         },
+        // Ensure new alarm fields have defaults for existing guest data
+        distractionAlarmEnabled: parsed.preferences?.distractionAlarmEnabled ?? base.preferences.distractionAlarmEnabled,
+        distractionAlarmSoundEnabled: parsed.preferences?.distractionAlarmSoundEnabled ?? base.preferences.distractionAlarmSoundEnabled,
+        distractionAlarmSensitivity: parsed.preferences?.distractionAlarmSensitivity ?? base.preferences.distractionAlarmSensitivity,
       },
     };
   } catch {

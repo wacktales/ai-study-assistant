@@ -1,4 +1,5 @@
 import type { MonitoringSessionSummary, UserPreferences } from "@/types/study";
+import type { AlarmLevel, AlarmContributors } from "./distraction-alarm";
 
 export type MLFeatureFlags = UserPreferences["mlFeatureFlags"];
 
@@ -52,6 +53,8 @@ export interface MLTelemetrySnapshot {
   faceEye: FaceEyeAnalysis;
   handPhone: HandPhoneAnalysis;
   sessionSummary: MonitoringSessionSummary;
+  alarmLevel: AlarmLevel;
+  alarmContributors: AlarmContributors;
   error: string | null;
 }
 

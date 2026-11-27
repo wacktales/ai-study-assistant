@@ -56,6 +56,7 @@ describe("Phase 9 End-to-End Student Study Workflow", () => {
         drowsinessIndicators: 0,
         phoneDetectedEvents: 1,
         combinedDistractionIndicators: 3,
+        alertEvents: 0,
       },
     });
     await repo.updateTask(task.id, { completed: true });
