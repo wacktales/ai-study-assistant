@@ -1,5 +1,33 @@
 # Changelog
 
+## [Enhancement] — 2026-11-27 (Persistent Monitoring & Floating Monitor)
+### Persistent Webcam Monitoring Across Pages
+- Created `src/components/providers/monitoring-provider.tsx` — centralized React context that manages the webcam MediaStream, video elements, FocusVisionEngine, alarm notifications, and monitoring state. Placed in the app layout so it persists across page navigation.
+- Refactored `WebcamPanel` and `FocusMonitoringPanel` to use the shared `useMonitoring()` context instead of managing their own local streams and ML engines. Eliminates duplicate streams and camera re-requests when navigating.
+- A hidden `<video>` element stays mounted in the provider for ML inference; preview elements attach/detach as pages mount/unmount.
+- Camera tracks are only stopped when the user explicitly clicks Stop, not on page navigation.
+
+### Floating Mini Camera Monitor
+- Created `src/components/focus/floating-monitor.tsx` — compact floating widget showing live webcam preview, monitoring status, distraction indicators, distraction count, and controls (pause/resume, AI toggle, stop, minimize/expand, details panel).
+- Appears on `/dashboard`, `/learning`, `/planner`, `/progress` when monitoring is active. Does NOT appear in Focus Room (which has the full-size panel).
+- Minimized mode shows a compact pill with status dot and distraction count badge.
+- Alarm border styling (red/amber) matches the main monitoring panel.
+
+### Enhanced Gaming Posture Detection
+- Added gaming posture heuristic to `hand-and-phone-metrics.ts`: detects both hands gripping at chest/belly height with head looking down — a strong indicator of horizontal phone gaming even when the object detector misses it.
+- Gaming posture injects synthetic phone confidence (0.22) and boosts acceptance of low-confidence landscape detections (≥0.18 with posture vs ≥0.25 without).
+- Posture requires a 3-frame streak before flagging `gamingPostureDetected` to prevent false positives.
+- Head pose data from FaceLandmarker is now passed to the hand-phone analyzer for multi-signal fusion.
+- Added `gamingPostureDetected` field to `HandPhoneAnalysis` type.
+
+### Tests
+- Added `src/__tests__/monitoring-provider.test.tsx` (4 tests): context values, toggleMirror, toggleAiPause, provider requirement.
+- Added `src/__tests__/floating-monitor.test.tsx` (3 tests): hidden when off, hidden on Focus Room, hidden on unsupported pages.
+- Added 7 gaming posture tests to `phone-detection.test.ts`: synthetic confidence, streak behavior, hand-spread validation, boost for low-confidence detections.
+- Updated `phase1.test.tsx`, `phase6.test.tsx`, `phase8.test.tsx` wrappers for MonitoringProvider.
+- Total test count: 64 (up from 50). All pass.
+- Verified: TypeScript 0 errors, ESLint 0 errors, production build 16/16 routes.
+
 ## [Enhancement] — 2026-11-27
 ### Automatic Distraction Alarm System
 - Created `src/lib/ml/distraction-alarm.ts` with configurable sliding time window, weighted signal accumulation, escalating alarm levels (none → warning → alarm), cooldown system, and contributing signal tracking.

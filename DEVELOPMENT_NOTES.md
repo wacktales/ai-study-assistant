@@ -1,5 +1,76 @@
 # Development Notes
 
+## Persistent Monitoring Architecture
+
+### Problem
+When a student activated webcam monitoring in Focus Room and navigated to My Learning, the camera stopped. Returning to Focus Room showed a black preview because `WebcamPanel` created its own `MediaStream` and stopped all tracks on unmount.
+
+### Solution
+`MonitoringProvider` (`src/components/providers/monitoring-provider.tsx`) is placed in the app layout and manages:
+- **MediaStream lifecycle** — a single stream shared across all pages
+- **Hidden video element** — always mounted in the provider for ML inference, never visible
+- **Preview video attachment** — pages call `attachVideoElement()` to connect/disconnect their preview `<video>` elements
+- **FocusVisionEngine** — a single ML engine instance runs against the hidden video
+- **Alarm sound/toast** — centralized alarm notification handler
+- **Timer integration** — registers monitoring reporter with TimerProvider
+
+### Component Tree
+```
+ThemeProvider > ToastProvider > WorkspaceProvider > TimerProvider
+  > MonitoringProvider (in app layout, inside Suspense)
+    > {page content}
+    > FloatingMonitor
+    > <video hidden /> (for ML inference)
+```
+
+### Key Design Decisions
+- **Single stream, single engine**: No duplicate webcam streams or ML loops regardless of which page is active
+- **Attach/detach pattern**: Preview elements connect on mount, disconnect on unmount — the stream keeps running
+- **Focus Room uses full panel**: WebcamPanel attaches its preview video; FloatingMonitor hides itself on `/focus`
+- **Other pages use floating widget**: FloatingMonitor appears on `/dashboard`, `/learning`, `/planner`, `/progress`
+- **Explicit stop only**: Camera tracks are stopped only when the user clicks Stop, not on page navigation
+
+## Floating Mini Camera Monitor
+
+### Design
+A compact fixed-position widget (`src/components/focus/floating-monitor.tsx`) in the bottom-right corner showing:
+- Live webcam preview (attached via `attachVideoElement`)
+- Status badge (Focused, Looking Away, Phone Detected, etc.)
+- Active distraction indicators (looking away, eye closure, drowsiness, phone, hand activity, gaming posture)
+- Distraction count badge
+- Controls: pause/resume, AI toggle, stop, minimize/expand, details panel
+- Alarm border styling (red = alarm, amber = warning)
+
+### Minimized Mode
+A compact pill showing status dot, camera icon, status text, and distraction count badge. Click to expand.
+
+## Gaming Posture Detection (Multi-Signal Fusion)
+
+### Problem
+The object detector (EfficientDet-Lite0) frequently misses phones held horizontally in landscape orientation. This is the most common posture for mobile gaming — a key distraction scenario.
+
+### Solution: Heuristic Fusion
+Instead of relying solely on the object detector, the system fuses multiple signals:
+
+1. **Both hands detected** — MediaPipe HandLandmarker sees two hands
+2. **Hands gripping horizontally** — wrists are 12-55% of frame apart horizontally, within 15% vertically (mimicking landscape phone grip)
+3. **Head looking down** — FaceLandmarker head pose pitch > 10° (looking at something in hands)
+4. **Object detection boost** — if a low-confidence phone detection exists (≥0.18), gaming posture accepts it
+
+### How It Works
+- `detectGamingPosture()` in `hand-and-phone-metrics.ts` checks the three positional signals
+- If gaming posture is detected but no phone object is found, a synthetic confidence of 0.22 is injected
+- The EMA smoothing (alpha=0.35) and temporal persistence (1.5s) filter single-frame false positives
+- A 3-frame streak is required before `gamingPostureDetected` is flagged in the UI
+- Head pose is now passed from the FocusVisionEngine to `analyzeHandsAndPhone()` for fusion
+
+### Trade-offs
+- Gaming posture heuristic can produce false positives when holding other objects (book, tablet) with both hands while looking down — mitigated by the low synthetic confidence and temporal persistence requirements
+- Without the object detector confirming, the signal is treated as a soft indicator, not a definitive detection
+- Phone detection remains NOT 100% accurate — this is explicitly communicated to the user
+
+## Distraction Alarm System Architecture
+
 ## Distraction Alarm System Architecture
 
 ### How It Works
@@ -65,6 +136,12 @@ The EfficientDet-Lite0 model is trained on COCO dataset where "cell phone" annot
 
 The following items require real camera testing and cannot be fully automated:
 
+- [ ] Floating monitor visibility on Dashboard, Learning, Planner, Progress
+- [ ] Floating monitor hidden on Focus Room
+- [ ] Floating monitor minimize/expand behavior
+- [ ] Camera persists when navigating between pages
+- [ ] Camera preview restores when returning to Focus Room
+- [ ] Gaming posture detection (hold phone horizontally with both hands, look down)
 - [ ] Portrait phone detection accuracy (hold phone upright in view)
 - [ ] Landscape phone detection accuracy (hold phone sideways in view)
 - [ ] Phone partially covered by hand

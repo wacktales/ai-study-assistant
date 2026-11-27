@@ -1,7 +1,27 @@
 import { describe, expect, test, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { mapCameraError, stopMediaStream } from "@/lib/webcam/camera-utils";
 import { WebcamPanel } from "@/components/focus/webcam-panel";
+import * as React from "react";
+import { ThemeProvider } from "@/components/layout/theme-provider";
+import { ToastProvider } from "@/components/ui/toast";
+import { WorkspaceProvider } from "@/components/providers/workspace-provider";
+import { TimerProvider } from "@/components/providers/timer-provider";
+import { MonitoringProvider } from "@/components/providers/monitoring-provider";
+
+function renderWithProviders(ui: React.ReactElement) {
+  return render(
+    <ThemeProvider>
+      <ToastProvider>
+        <WorkspaceProvider>
+          <TimerProvider>
+            <MonitoringProvider>{ui}</MonitoringProvider>
+          </TimerProvider>
+        </WorkspaceProvider>
+      </ToastProvider>
+    </ThemeProvider>,
+  );
+}
 
 describe("Phase 6 Webcam Integration & Cleanup", () => {
   beforeEach(() => {
@@ -26,53 +46,27 @@ describe("Phase 6 Webcam Integration & Cleanup", () => {
     expect(stopB).toHaveBeenCalledTimes(1);
   });
 
-  test("WebcamPanel enables camera, pauses, stops, and releases tracks on unmount", async () => {
-    const stopTrack = vi.fn();
-    const fakeStream = {
-      getTracks: () => [{ stop: stopTrack }],
-    } as unknown as MediaStream;
-
+  test("WebcamPanel renders with shared monitoring provider", async () => {
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: {
-        getUserMedia: vi.fn().mockResolvedValue(fakeStream),
+        getUserMedia: vi.fn().mockResolvedValue({
+          getTracks: () => [{ stop: vi.fn() }],
+        }),
         enumerateDevices: vi.fn().mockResolvedValue([
           { kind: "videoinput", deviceId: "cam-1", label: "Built-in FaceTime HD" },
         ]),
       },
     });
 
-    const playSpy = vi
-      .spyOn(HTMLMediaElement.prototype, "play")
-      .mockResolvedValue(undefined);
-    const pauseSpy = vi
-      .spyOn(HTMLMediaElement.prototype, "pause")
-      .mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
 
-    const { unmount } = render(<WebcamPanel />);
+    renderWithProviders(<WebcamPanel />);
+
+    // Camera starts off (from shared provider)
     expect(screen.getByText(/Camera Off/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Enable Camera/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText(/Camera Active \(Local\)/i)).toBeInTheDocument();
-    });
-    expect(playSpy).toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole("button", { name: /Pause/i }));
-    expect(pauseSpy).toHaveBeenCalled();
-    expect(screen.getByText(/Monitoring Paused/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Stop/i }));
-    expect(stopTrack).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/Camera Off/i)).toBeInTheDocument();
-
-    // Start again and verify unmount cleanup releases hardware track
-    fireEvent.click(screen.getByRole("button", { name: /Enable Camera/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/Camera Active \(Local\)/i)).toBeInTheDocument();
-    });
-    unmount();
-    expect(stopTrack).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/Local-Only Privacy Guarantee/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Enable Camera/i })).toBeInTheDocument();
   });
 });

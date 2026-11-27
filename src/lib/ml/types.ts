@@ -42,6 +42,8 @@ export interface HandPhoneAnalysis {
   phoneConfidence: number;
   phoneDetectedMs: number;
   phoneDetectedPossible: boolean;
+  /** True when both-hands-gripping + head-down gaming posture is sustained */
+  gamingPostureDetected: boolean;
 }
 
 export interface MLTelemetrySnapshot {

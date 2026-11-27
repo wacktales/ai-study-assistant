@@ -21,140 +21,39 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/input";
-import {
-  isCameraSupported,
-  listVideoInputDevices,
-  mapCameraError,
-  stopMediaStream,
-  type CameraDeviceOption,
-} from "@/lib/webcam/camera-utils";
-
-export type CameraStatus =
-  | "off"
-  | "requesting"
-  | "active"
-  | "paused"
-  | "error";
+import { useMonitoring } from "@/components/providers/monitoring-provider";
 
 interface WebcamPanelProps {
-  /** Optional callback to expose the live HTMLVideoElement to local ML pipelines (Phases 7-8). */
-  onVideoElementChange?: (video: HTMLVideoElement | null) => void;
-  onStatusChange?: (status: CameraStatus) => void;
   children?: React.ReactNode;
 }
 
-export function WebcamPanel({
-  onVideoElementChange,
-  onStatusChange,
-  children,
-}: WebcamPanelProps) {
+export function WebcamPanel({ children }: WebcamPanelProps) {
+  const {
+    status,
+    errorMsg,
+    devices,
+    selectedDeviceId,
+    mirrored,
+    startMonitoring,
+    stopMonitoring,
+    togglePause,
+    toggleMirror,
+    switchCamera,
+    refreshDevices,
+    attachVideoElement,
+  } = useMonitoring();
+
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
-  const streamRef = React.useRef<MediaStream | null>(null);
 
-  const [status, setStatus] = React.useState<CameraStatus>("off");
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const [devices, setDevices] = React.useState<CameraDeviceOption[]>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = React.useState<string>("");
-  const [mirrored, setMirrored] = React.useState(true);
-
-  function updateStatus(next: CameraStatus) {
-    setStatus(next);
-    onStatusChange?.(next);
-  }
-
-  async function refreshDevices() {
-    try {
-      const cams = await listVideoInputDevices();
-      setDevices(cams);
-      setSelectedDeviceId((prev) => prev || cams[0]?.deviceId || "");
-    } catch {
-      // Ignore device enumeration errors prior to permission
-    }
-  }
-
-  function stopCamera() {
-    stopMediaStream(streamRef.current);
-    streamRef.current = null;
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    setErrorMsg(null);
-    updateStatus("off");
-  }
-
-  async function startCamera(deviceIdOverride?: string) {
-    if (!isCameraSupported()) {
-      setErrorMsg(
-        "Your browser does not support webcam access (MediaDevices API unavailable).",
-      );
-      updateStatus("error");
-      return;
-    }
-
-    setErrorMsg(null);
-    updateStatus("requesting");
-    stopMediaStream(streamRef.current);
-    streamRef.current = null;
-
-    try {
-      const targetId = deviceIdOverride ?? selectedDeviceId;
-      const videoConstraints: MediaTrackConstraints = targetId
-        ? {
-            deviceId: { exact: targetId },
-            width: { ideal: 640 },
-            height: { ideal: 480 },
-          }
-        : { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } };
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: videoConstraints,
-        audio: false,
-      });
-
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => {});
-      }
-      await refreshDevices();
-      updateStatus("active");
-    } catch (err) {
-      stopMediaStream(streamRef.current);
-      streamRef.current = null;
-      setErrorMsg(mapCameraError(err));
-      updateStatus("error");
-    }
-  }
-
-  function togglePause() {
-    if (status === "active") {
-      if (videoRef.current) videoRef.current.pause();
-      updateStatus("paused");
-    } else if (status === "paused") {
-      if (videoRef.current) {
-        void videoRef.current.play().catch(() => {});
-      }
-      updateStatus("active");
-    }
-  }
-
-  // Enumerate cameras and guarantee webcam hardware release on unmount
+  // Attach the preview video element when mounted, detach when unmounted
   React.useEffect(() => {
-    let active = true;
-    listVideoInputDevices()
-      .then((cams) => {
-        if (!active) return;
-        setDevices(cams);
-        setSelectedDeviceId((prev) => prev || cams[0]?.deviceId || "");
-      })
-      .catch(() => {});
-
+    if (videoRef.current) {
+      attachVideoElement(videoRef.current);
+    }
     return () => {
-      active = false;
-      stopMediaStream(streamRef.current);
-      streamRef.current = null;
+      attachVideoElement(null);
     };
-  }, []);
+  }, [attachVideoElement]);
 
   return (
     <Card>
@@ -187,10 +86,7 @@ export function WebcamPanel({
       <CardContent className="space-y-3">
         <div className="relative aspect-video overflow-hidden rounded-xl border border-border bg-muted/40 flex items-center justify-center">
           <video
-            ref={(el) => {
-              videoRef.current = el;
-              onVideoElementChange?.(el);
-            }}
+            ref={videoRef}
             muted
             playsInline
             aria-label="Local webcam preview"
@@ -235,11 +131,7 @@ export function WebcamPanel({
               aria-label="Select camera device"
               value={selectedDeviceId}
               onChange={(e) => {
-                const nextId = e.target.value;
-                setSelectedDeviceId(nextId);
-                if (status === "active" || status === "paused") {
-                  void startCamera(nextId);
-                }
+                switchCamera(e.target.value);
               }}
             >
               {devices.map((cam) => (
@@ -252,7 +144,7 @@ export function WebcamPanel({
               variant="outline"
               size="icon"
               aria-label="Refresh camera list"
-              onClick={() => void refreshDevices()}
+              onClick={refreshDevices}
             >
               <RefreshCw className="h-4 w-4" />
             </Button>
@@ -263,8 +155,8 @@ export function WebcamPanel({
           {status === "off" || status === "error" ? (
             <Button
               className="flex-1"
-              onClick={() => void startCamera()}
-              disabled={status === ("requesting" as CameraStatus)}
+              onClick={() => startMonitoring()}
+              disabled={status === ("requesting" as typeof status)}
             >
               <Camera className="h-4 w-4" />
               Enable Camera
@@ -288,7 +180,7 @@ export function WebcamPanel({
                   </>
                 )}
               </Button>
-              <Button variant="destructive" onClick={stopCamera}>
+              <Button variant="destructive" onClick={stopMonitoring}>
                 <Square className="h-4 w-4" />
                 Stop
               </Button>
@@ -297,7 +189,7 @@ export function WebcamPanel({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setMirrored((m) => !m)}
+            onClick={toggleMirror}
           >
             {mirrored ? "Unmirror" : "Mirror"}
           </Button>

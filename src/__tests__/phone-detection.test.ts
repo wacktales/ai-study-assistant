@@ -214,3 +214,112 @@ describe("Phone Detection – Improved", () => {
   // - Phone partially covered by hand with real camera
   // - False positive prevention with books, remotes, hands in view
 });
+
+describe("Phone Detection – Gaming Posture Heuristic", () => {
+  function makeTwoHandsGripping(y = 0.55): Array<Array<{ x: number; y: number }>> {
+    // Left hand: wrist at x=0.3, right hand: wrist at x=0.7
+    const leftHand = Array.from({ length: 21 }, (_, i) => ({
+      x: 0.3 + (i % 5) * 0.02,
+      y: i === 0 ? y : i === 12 ? y - 0.1 : y - 0.05,
+    }));
+    const rightHand = Array.from({ length: 21 }, (_, i) => ({
+      x: 0.65 + (i % 5) * 0.02,
+      y: i === 0 ? y : i === 12 ? y - 0.1 : y - 0.05,
+    }));
+    return [leftHand, rightHand];
+  }
+
+  test("gaming posture: both hands gripping + head down triggers synthetic confidence", () => {
+    const hands = makeTwoHandsGripping(0.55);
+    const headPose = { yawDeg: 0, pitchDeg: 15 }; // looking down
+    const tracker = createHandPhoneTrackerState();
+    const result = analyzeHandsAndPhone(hands, [], tracker, 1000, opts, headPose);
+    // Should have synthetic phone confidence from gaming posture
+    expect(result.analysis.phoneConfidence).toBeGreaterThan(0);
+  });
+
+  test("gaming posture without head pose still works with tight hand spread", () => {
+    const hands = makeTwoHandsGripping(0.55);
+    const tracker = createHandPhoneTrackerState();
+    const result = analyzeHandsAndPhone(hands, [], tracker, 1000, opts, null);
+    expect(result.analysis.phoneConfidence).toBeGreaterThan(0);
+  });
+
+  test("gaming posture streak must reach 3 to flag gamingPostureDetected", () => {
+    const hands = makeTwoHandsGripping(0.55);
+    const headPose = { yawDeg: 0, pitchDeg: 15 };
+    let tracker = createHandPhoneTrackerState();
+
+    // Frame 1: streak = 1
+    let result = analyzeHandsAndPhone(hands, [], tracker, 1000, opts, headPose);
+    tracker = result.nextTracker;
+    expect(result.analysis.gamingPostureDetected).toBe(false);
+
+    // Frame 2: streak = 2
+    result = analyzeHandsAndPhone(hands, [], tracker, 1200, opts, headPose);
+    tracker = result.nextTracker;
+    expect(result.analysis.gamingPostureDetected).toBe(false);
+
+    // Frame 3: streak = 3
+    result = analyzeHandsAndPhone(hands, [], tracker, 1400, opts, headPose);
+    expect(result.analysis.gamingPostureDetected).toBe(true);
+  });
+
+  test("gaming posture streak resets when hands separate", () => {
+    const hands = makeTwoHandsGripping(0.55);
+    const headPose = { yawDeg: 0, pitchDeg: 15 };
+    let tracker = createHandPhoneTrackerState();
+
+    // Build up streak
+    let result = analyzeHandsAndPhone(hands, [], tracker, 1000, opts, headPose);
+    tracker = result.nextTracker;
+    result = analyzeHandsAndPhone(hands, [], tracker, 1200, opts, headPose);
+    tracker = result.nextTracker;
+
+    // Break posture (single hand only)
+    result = analyzeHandsAndPhone([hands[0]!], [], tracker, 1400, opts, headPose);
+    tracker = result.nextTracker;
+    expect(tracker.gamingPostureStreak).toBe(0);
+  });
+
+  test("gaming posture boosts low-confidence landscape phone detection", () => {
+    const hands = makeTwoHandsGripping(0.55);
+    const headPose = { yawDeg: 0, pitchDeg: 15 };
+    const detections: ObjectDetectionBox[] = [
+      {
+        categoryName: "cell phone",
+        score: 0.20, // below normal landscape threshold
+        boundingBox: { x: 0.3, y: 0.45, width: 0.3, height: 0.08 },
+      },
+    ];
+    const tracker = createHandPhoneTrackerState();
+    const result = analyzeHandsAndPhone(hands, detections, tracker, 1000, opts, headPose);
+    // Gaming posture should have boosted acceptance
+    expect(result.analysis.phoneConfidence).toBeGreaterThanOrEqual(0.20);
+  });
+
+  test("single hand does not trigger gaming posture", () => {
+    const singleHand = [makeHandLandmarks(0.55)];
+    const headPose = { yawDeg: 0, pitchDeg: 15 };
+    const tracker = createHandPhoneTrackerState();
+    const result = analyzeHandsAndPhone(singleHand, [], tracker, 1000, opts, headPose);
+    // No synthetic confidence from gaming posture
+    expect(result.analysis.phoneConfidence).toBe(0);
+  });
+
+  test("hands too far apart vertically does not trigger gaming posture", () => {
+    // One hand high, one hand low
+    const hand1 = Array.from({ length: 21 }, (_, i) => ({
+      x: 0.3 + (i % 5) * 0.02,
+      y: i === 0 ? 0.3 : i === 12 ? 0.2 : 0.25,
+    }));
+    const hand2 = Array.from({ length: 21 }, (_, i) => ({
+      x: 0.65 + (i % 5) * 0.02,
+      y: i === 0 ? 0.75 : i === 12 ? 0.65 : 0.7,
+    }));
+    const headPose = { yawDeg: 0, pitchDeg: 15 };
+    const tracker = createHandPhoneTrackerState();
+    const result = analyzeHandsAndPhone([hand1, hand2], [], tracker, 1000, opts, headPose);
+    expect(result.analysis.phoneConfidence).toBe(0);
+  });
+});

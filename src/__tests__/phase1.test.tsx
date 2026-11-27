@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/layout/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { WorkspaceProvider } from "@/components/providers/workspace-provider";
 import { TimerProvider } from "@/components/providers/timer-provider";
+import { MonitoringProvider } from "@/components/providers/monitoring-provider";
 import DashboardPage from "@/app/(app)/dashboard/page";
 import FocusRoomPage from "@/app/(app)/focus/page";
 import LearningPage from "@/app/(app)/learning/page";
@@ -16,7 +17,9 @@ function renderWithProviders(ui: React.ReactElement) {
     <ThemeProvider>
       <ToastProvider>
         <WorkspaceProvider>
-          <TimerProvider>{ui}</TimerProvider>
+          <TimerProvider>
+            <MonitoringProvider>{ui}</MonitoringProvider>
+          </TimerProvider>
         </WorkspaceProvider>
       </ToastProvider>
     </ThemeProvider>,

@@ -52,6 +52,7 @@ export function createIdleTelemetrySnapshot(): MLTelemetrySnapshot {
       phoneConfidence: 0,
       phoneDetectedMs: 0,
       phoneDetectedPossible: false,
+      gamingPostureDetected: false,
     },
     sessionSummary: createSummaryTracker().summary,
     alarmLevel: "none",
@@ -249,6 +250,7 @@ export class FocusVisionEngine {
             handDetection: this.flags.handDetection,
             phoneDetection: this.flags.phoneDetection,
           },
+          faceOut.analysis.headPose,
         );
         this.handPhoneState = handPhoneOut.nextTracker;
 

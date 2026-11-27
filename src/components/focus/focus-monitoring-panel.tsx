@@ -15,25 +15,16 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { WebcamPanel, type CameraStatus } from "./webcam-panel";
+import { WebcamPanel } from "./webcam-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { useTimer } from "@/components/providers/timer-provider";
-import { useToast } from "@/components/ui/toast";
-import {
-  createIdleTelemetrySnapshot,
-  FocusVisionEngine,
-} from "@/lib/ml/focus-vision-engine";
+import { useMonitoring } from "@/components/providers/monitoring-provider";
 import {
   ML_CAPABILITY_DOCS,
   type FocusIndicatorStatus,
-  type MLTelemetrySnapshot,
 } from "@/lib/ml/types";
-import {
-  formatContributors,
-  playDistractionAlarm,
-} from "@/lib/ml/distraction-alarm";
+import { formatContributors } from "@/lib/ml/distraction-alarm";
 
 function badgeVariantForStatus(status: FocusIndicatorStatus) {
   switch (status) {
@@ -52,119 +43,22 @@ function badgeVariantForStatus(status: FocusIndicatorStatus) {
 }
 
 export function FocusMonitoringPanel() {
-  const { workspace, updatePreferences } = useWorkspace();
-  const { setMonitoringReporter } = useTimer();
-  const { showToast } = useToast();
+  const { updatePreferences } = useWorkspace();
+  const {
+    status: monitoringStatus,
+    aiPaused,
+    telemetry,
+    toggleAiPause,
+  } = useMonitoring();
 
-  const mlFlags = React.useMemo(
-    () =>
-      workspace?.preferences.mlFeatureFlags ?? {
-        faceDetection: true,
-        eyeTracking: true,
-        blinkDetection: true,
-        headPose: true,
-        drowsinessIndicator: true,
-        handDetection: true,
-        phoneDetection: true,
-      },
-    [workspace?.preferences.mlFeatureFlags],
-  );
-
-  const alarmPrefs = React.useMemo(
-    () => ({
-      enabled: workspace?.preferences.distractionAlarmEnabled ?? true,
-      soundEnabled: workspace?.preferences.distractionAlarmSoundEnabled ?? true,
-      sensitivity: workspace?.preferences.distractionAlarmSensitivity ?? "medium" as const,
-    }),
-    [
-      workspace?.preferences.distractionAlarmEnabled,
-      workspace?.preferences.distractionAlarmSoundEnabled,
-      workspace?.preferences.distractionAlarmSensitivity,
-    ],
-  );
-
-  const [cameraStatus, setCameraStatus] = React.useState<CameraStatus>("off");
-  const [aiPaused, setAiPaused] = React.useState(false);
   const [showLimitations, setShowLimitations] = React.useState(false);
-  const [telemetry, setTelemetry] = React.useState<MLTelemetrySnapshot>(() =>
-    createIdleTelemetrySnapshot(),
-  );
 
-  const videoElRef = React.useRef<HTMLVideoElement | null>(null);
-  const engineRef = React.useRef<FocusVisionEngine | null>(null);
+  // Read soundEnabled from workspace for the mute toggle
+  const { workspace } = useWorkspace();
+  const soundEnabled =
+    workspace?.preferences.distractionAlarmSoundEnabled ?? true;
 
-  // Register aggregate monitoring reporter with TimerProvider (zero raw images stored)
-  React.useEffect(() => {
-    setMonitoringReporter(() => {
-      const active = cameraStatus === "active" && !aiPaused;
-      const summary = engineRef.current?.getSessionSummary() ?? null;
-      return {
-        enabled: active || (summary?.activeMonitoringSeconds ?? 0) > 0,
-        summary:
-          summary && summary.activeMonitoringSeconds > 0 ? summary : null,
-      };
-    });
-    return () => setMonitoringReporter(null);
-  }, [cameraStatus, aiPaused, setMonitoringReporter]);
-
-  // Keep flags and alarm prefs synced with live engine
-  React.useEffect(() => {
-    engineRef.current?.updateFlags(mlFlags);
-  }, [mlFlags]);
-
-  React.useEffect(() => {
-    engineRef.current?.updateAlarmPrefs(alarmPrefs);
-  }, [alarmPrefs]);
-
-  // Handle alarm sound playback from telemetry updates
-  const prevAlarmLevelRef = React.useRef<string>("none");
-  React.useEffect(() => {
-    const prevLevel = prevAlarmLevelRef.current;
-    const currentLevel = telemetry.alarmLevel;
-    prevAlarmLevelRef.current = currentLevel;
-
-    if (currentLevel === "alarm" && prevLevel !== "alarm") {
-      // Show warning toast
-      const contributorText = formatContributors(telemetry.alarmContributors);
-      showToast({
-        title: "⚠️ Distraction alert",
-        description: `Multiple distraction signals detected: ${contributorText}. Consider refocusing.`,
-        type: "error",
-      });
-
-      // Play alarm sound if enabled
-      if (alarmPrefs.soundEnabled && alarmPrefs.enabled) {
-        playDistractionAlarm();
-      }
-    } else if (currentLevel === "warning" && prevLevel === "none") {
-      showToast({
-        title: "Focus check",
-        description:
-          "Several distraction indicators building up. Try to refocus on your task.",
-        type: "info",
-      });
-    }
-  }, [telemetry.alarmLevel, telemetry.alarmContributors, alarmPrefs.soundEnabled, alarmPrefs.enabled, showToast]);
-
-  // Start / stop local MediaPipe loop when camera becomes active or monitoring is paused
-  React.useEffect(() => {
-    const shouldRun = cameraStatus === "active" && !aiPaused;
-    if (!shouldRun || !videoElRef.current) {
-      engineRef.current?.stop();
-      return;
-    }
-
-    const engine = new FocusVisionEngine(mlFlags, alarmPrefs, (snapshot) => {
-      setTelemetry(snapshot);
-    });
-
-    engineRef.current = engine;
-    void engine.start(videoElRef.current);
-
-    return () => {
-      engine.stop();
-    };
-  }, [cameraStatus, aiPaused, mlFlags, alarmPrefs]);
+  const cameraStatus = monitoringStatus;
 
   // Determine alarm border styling
   const alarmBorderClass =
@@ -175,18 +69,7 @@ export function FocusMonitoringPanel() {
         : "border-border";
 
   return (
-    <WebcamPanel
-      onVideoElementChange={(el) => {
-        videoElRef.current = el;
-      }}
-      onStatusChange={(next) => {
-        setCameraStatus(next);
-        if (next === "off") {
-          engineRef.current?.stop();
-          setTelemetry(createIdleTelemetrySnapshot());
-        }
-      }}
-    >
+    <WebcamPanel>
       {/* Live AI Indicators Section */}
       <div className="space-y-3 border-t border-border pt-3">
         <div className="flex items-center justify-between gap-2">
@@ -198,7 +81,7 @@ export function FocusMonitoringPanel() {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setAiPaused((p) => !p)}
+              onClick={toggleAiPause}
             >
               {aiPaused ? (
                 <>
@@ -284,12 +167,12 @@ export function FocusMonitoringPanel() {
                 className="inline-flex items-center gap-1 opacity-70 hover:opacity-100 cursor-pointer"
                 onClick={() => {
                   void updatePreferences({
-                    distractionAlarmSoundEnabled: !alarmPrefs.soundEnabled,
+                    distractionAlarmSoundEnabled: !soundEnabled,
                   });
                 }}
-                title={alarmPrefs.soundEnabled ? "Mute alarm sound" : "Enable alarm sound"}
+                title={soundEnabled ? "Mute alarm sound" : "Enable alarm sound"}
               >
-                {alarmPrefs.soundEnabled ? (
+                {soundEnabled ? (
                   <Volume2 className="h-3.5 w-3.5" />
                 ) : (
                   <VolumeX className="h-3.5 w-3.5" />

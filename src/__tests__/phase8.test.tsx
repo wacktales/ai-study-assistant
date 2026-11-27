@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/layout/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { WorkspaceProvider } from "@/components/providers/workspace-provider";
 import { TimerProvider } from "@/components/providers/timer-provider";
+import { MonitoringProvider } from "@/components/providers/monitoring-provider";
 import { FocusMonitoringPanel } from "@/components/focus/focus-monitoring-panel";
 
 function renderPanel() {
@@ -13,7 +14,9 @@ function renderPanel() {
       <ToastProvider>
         <WorkspaceProvider>
           <TimerProvider>
-            <FocusMonitoringPanel />
+            <MonitoringProvider>
+              <FocusMonitoringPanel />
+            </MonitoringProvider>
           </TimerProvider>
         </WorkspaceProvider>
       </ToastProvider>

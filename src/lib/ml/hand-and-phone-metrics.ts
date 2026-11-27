@@ -5,10 +5,12 @@ export interface HandPhoneTrackerState {
   phoneDetectedSinceMs: number | null;
   /** Exponential moving average of phone confidence scores */
   phoneConfidenceEma: number;
+  /** Consecutive frames with gaming posture heuristic active */
+  gamingPostureStreak: number;
 }
 
 export function createHandPhoneTrackerState(): HandPhoneTrackerState {
-  return { phoneDetectedSinceMs: null, phoneConfidenceEma: 0 };
+  return { phoneDetectedSinceMs: null, phoneConfidenceEma: 0, gamingPostureStreak: 0 };
 }
 
 export interface ObjectDetectionBox {
@@ -26,6 +28,62 @@ const LANDSCAPE_MIN_CONFIDENCE = 0.25;
 
 /** Standard portrait phone confidence threshold */
 const PORTRAIT_MIN_CONFIDENCE = 0.40;
+
+/** Gaming posture can boost acceptance at this lower confidence */
+const GAMING_POSTURE_BOOST_CONFIDENCE = 0.18;
+
+/** Synthetic phone confidence injected when gaming posture is detected but
+ *  the object detector found nothing. Kept low — temporal persistence (1.5s)
+ *  prevents single-frame false positives. */
+const GAMING_POSTURE_SYNTHETIC_CONFIDENCE = 0.22;
+
+/**
+ * Detects a "gaming posture": both hands close together at chest/belly level,
+ * combined with head looking downward — a strong indicator of holding a phone
+ * horizontally for gaming even when the object detector misses it.
+ */
+function detectGamingPosture(
+  handsLandmarks: Point2D[][],
+  headPose: { yawDeg: number; pitchDeg: number } | null | undefined,
+  handDetectionEnabled: boolean,
+): boolean {
+  if (!handDetectionEnabled || handsLandmarks.length < 2) return false;
+
+  // Need at least two hands detected
+  const hand1 = handsLandmarks[0]!;
+  const hand2 = handsLandmarks[1]!;
+  const wrist1 = hand1[0];
+  const wrist2 = hand2[0];
+  if (!wrist1 || !wrist2) return false;
+
+  // Both hands should be in the lower-to-mid frame (chest/belly area)
+  // y > 0.35 means not right at the face; y < 0.85 means not off-screen
+  const hand1InRange = wrist1.y > 0.35 && wrist1.y < 0.85;
+  const hand2InRange = wrist2.y > 0.35 && wrist2.y < 0.85;
+  if (!hand1InRange || !hand2InRange) return false;
+
+  // Hands should be horizontally spread (gripping sides of a landscape phone)
+  // but vertically close (same height)
+  const horizontalSpread = Math.abs(wrist1.x - wrist2.x);
+  const verticalDiff = Math.abs(wrist1.y - wrist2.y);
+
+  // Expect hands ~15-50% of frame apart horizontally, within ~15% vertically
+  const handsGripping =
+    horizontalSpread >= 0.12 &&
+    horizontalSpread <= 0.55 &&
+    verticalDiff <= 0.15;
+  if (!handsGripping) return false;
+
+  // Head looking down is a strong corroborating signal (pitch > 10°)
+  // but not strictly required — still return true if hands match well
+  if (headPose && headPose.pitchDeg > 10) {
+    return true;
+  }
+
+  // Without head pose data, require a tighter hand spread that more
+  // precisely matches phone-holding
+  return horizontalSpread >= 0.15 && horizontalSpread <= 0.45;
+}
 
 /**
  * Checks whether a bounding box overlaps with any detected hand region.
@@ -66,6 +124,7 @@ export function analyzeHandsAndPhone(
     handDetection: boolean;
     phoneDetection: boolean;
   },
+  headPose?: { yawDeg: number; pitchDeg: number } | null,
 ): { analysis: HandPhoneAnalysis; nextTracker: HandPhoneTrackerState } {
   const handsDetectedCount = options.handDetection ? handsLandmarks.length : 0;
 
@@ -73,6 +132,11 @@ export function analyzeHandsAndPhone(
   const handNearFaceOrUpperFrame =
     options.handDetection &&
     handsLandmarks.some((hand) => hand.some((pt) => pt.y < 0.65));
+
+  // --- Gaming posture heuristic ---
+  // Both hands detected + hands close together horizontally + looking down
+  // strongly suggests holding a phone in landscape orientation for gaming
+  const gamingPosture = detectGamingPosture(handsLandmarks, headPose, options.handDetection);
 
   // --- Improved phone detection with orientation-aware thresholds ---
   let bestPhoneScore = 0;
@@ -97,6 +161,10 @@ export function analyzeHandsAndPhone(
             // High-confidence landscape detection accepted even without hand
             accepted = true;
           }
+          // Gaming posture boost: if posture detected, accept at even lower threshold
+          if (!accepted && gamingPosture && score >= GAMING_POSTURE_BOOST_CONFIDENCE) {
+            accepted = true;
+          }
         } else {
           // Portrait phone: standard threshold
           accepted = score >= PORTRAIT_MIN_CONFIDENCE;
@@ -116,7 +184,21 @@ export function analyzeHandsAndPhone(
         phoneSeenNow = true;
       }
     }
+
+    // Gaming posture can synthesize a phone signal even without an explicit
+    // object detection (the model often misses landscape phones). The synthetic
+    // confidence is low to avoid false alarms — it only matters after temporal
+    // persistence kicks in (1.5s).
+    if (!phoneSeenNow && gamingPosture) {
+      bestPhoneScore = GAMING_POSTURE_SYNTHETIC_CONFIDENCE;
+      phoneSeenNow = true;
+    }
   }
+
+  // Track gaming posture streak for temporal reinforcement
+  const gamingPostureStreak = gamingPosture
+    ? tracker.gamingPostureStreak + 1
+    : 0;
 
   // --- Exponential Moving Average for temporal smoothing ---
   const rawConfidence = phoneSeenNow ? bestPhoneScore : 0;
@@ -148,10 +230,12 @@ export function analyzeHandsAndPhone(
       phoneConfidence,
       phoneDetectedMs,
       phoneDetectedPossible,
+      gamingPostureDetected: gamingPosture && gamingPostureStreak >= 3,
     },
     nextTracker: {
       phoneDetectedSinceMs,
       phoneConfidenceEma,
+      gamingPostureStreak,
     },
   };
 }

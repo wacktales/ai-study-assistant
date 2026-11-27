@@ -1,6 +1,8 @@
 import * as React from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { GuestMigrationDialog } from "@/components/layout/guest-migration-dialog";
+import { MonitoringProvider } from "@/components/providers/monitoring-provider";
+import { FloatingMonitor } from "@/components/focus/floating-monitor";
 
 export default function AppGroupLayout({
   children,
@@ -17,7 +19,10 @@ export default function AppGroupLayout({
           </div>
         }
       >
-        {children}
+        <MonitoringProvider>
+          {children}
+          <FloatingMonitor />
+        </MonitoringProvider>
       </React.Suspense>
     </AppShell>
   );
