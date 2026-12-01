@@ -11,6 +11,7 @@ import {
   Circle,
   Clock,
   Flame,
+  FolderOpen,
   Play,
   Plus,
   Timer,
@@ -625,18 +626,71 @@ export default function DashboardPage() {
                 </div>
               </Button>
             </Link>
-            <Link href="/progress">
+            <Link href="/learning?tab=materials">
               <Button variant="outline" className="w-full justify-start h-auto py-3">
-                <Trophy className="h-5 w-5 text-primary shrink-0" />
+                <FolderOpen className="h-5 w-5 text-primary shrink-0" />
                 <div className="text-left">
-                  <p className="text-xs font-semibold">Progress</p>
-                  <p className="text-[11px] text-muted-foreground">Analytics and achievements</p>
+                  <p className="text-xs font-semibold">Study Materials</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {(workspace.studyMaterials ?? []).length} uploaded file(s)
+                  </p>
                 </div>
               </Button>
             </Link>
           </div>
         </Card>
       </div>
+
+      {/* ═══ Row 5: Study Materials Library Highlights ═══ */}
+      <Card className="p-5">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h3 className="text-sm font-semibold">Study Materials & Suggested Review</h3>
+            <p className="text-xs text-muted-foreground">
+              {(workspace.studyMaterials ?? []).length} uploaded material(s) ·{" "}
+              {(workspace.studyMaterials ?? []).filter((m) => !m.lastStudiedAt).length}{" "}
+              not studied yet
+            </p>
+          </div>
+          <Link
+            href="/learning?tab=materials"
+            className="text-[11px] font-medium text-primary hover:text-primary/80 inline-flex items-center gap-1"
+          >
+            Open Materials <ArrowRight className="w-3 h-3" />
+          </Link>
+        </div>
+
+        {(workspace.studyMaterials ?? []).length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/40 border border-border px-4 py-3 text-xs">
+            <span className="text-muted-foreground">
+              Upload a PDF, Word (.docx), PowerPoint (.pptx), TXT, or Markdown file to generate notes, flashcards, quizzes, and study tasks.
+            </span>
+            <Link href="/learning?tab=materials">
+              <Button size="sm">Upload Material</Button>
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-3">
+            {(workspace.studyMaterials ?? []).slice(0, 3).map((mat) => (
+              <Link
+                key={mat.id}
+                href={`/learning?tab=materials&materialId=${mat.id}`}
+                className="rounded-xl bg-muted/40 border border-border p-3 text-xs hover:bg-muted/70 transition-colors space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold truncate">{mat.title}</span>
+                  <Badge variant={mat.lastStudiedAt ? "success" : "warning"}>
+                    {mat.lastStudiedAt ? "Studied" : "Unread"}
+                  </Badge>
+                </div>
+                <p className="text-[11px] text-muted-foreground truncate">
+                  {mat.keyTopics.slice(0, 3).join(", ") || mat.fileName}
+                </p>
+              </Link>
+            ))}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

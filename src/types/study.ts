@@ -4,7 +4,24 @@ export type TaskPriority = "low" | "medium" | "high";
 
 export type SessionType = "focus" | "short_break" | "long_break";
 
-export type QuizQuestionType = "mcq" | "true_false";
+export type QuizQuestionType =
+  | "mcq"
+  | "true_false"
+  | "identification"
+  | "short_answer";
+
+export type ContentOrigin = "manual" | "local_organizer" | "gemini";
+
+export type MaterialFileExtension = "pdf" | "docx" | "pptx" | "txt" | "md";
+
+export type MaterialStatus =
+  | "uploaded"
+  | "extracting"
+  | "ready"
+  | "organized"
+  | "error";
+
+export type ProcessingOrigin = "local" | "gemini";
 
 export interface UserProfile {
   id: string;
@@ -49,6 +66,58 @@ export interface Subject {
   createdAt: string;
 }
 
+export interface MaterialKeyTerm {
+  term: string;
+  definition: string;
+  sourceRef?: string | null;
+}
+
+export interface MaterialFormula {
+  expression: string;
+  explanation?: string;
+  sourceRef?: string | null;
+}
+
+export interface StudyMaterial {
+  id: string;
+  subjectId: string | null;
+  folder: string;
+  title: string;
+  fileName: string;
+  fileExtension: MaterialFileExtension;
+  mimeType: string;
+  fileSizeBytes: number;
+  storagePath: string | null;
+  status: MaterialStatus;
+  errorMessage: string | null;
+  pageOrSlideCount: number | null;
+  wordCount: number;
+  processingOrigin: ProcessingOrigin;
+  summary: string;
+  keyTopics: string[];
+  glossaryTerms: MaterialKeyTerm[];
+  formulas: MaterialFormula[];
+  examTopics: string[];
+  lastStudiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StudyMaterialSection {
+  id: string;
+  materialId: string;
+  sectionIndex: number;
+  title: string;
+  sourceRef: string;
+  content: string;
+  summary: string;
+  keyTerms: MaterialKeyTerm[];
+  formulas: string[];
+  isExamRelevant: boolean;
+  studied: boolean;
+  origin: ProcessingOrigin;
+}
+
 export interface StudyTask {
   id: string;
   subjectId: string | null;
@@ -58,6 +127,9 @@ export interface StudyTask {
   completed: boolean;
   dueDate: string | null;
   isAssignment: boolean;
+  sourceMaterialId?: string | null;
+  sourceReference?: string | null;
+  linkedExamId?: string | null;
   createdAt: string;
   completedAt: string | null;
 }
@@ -104,6 +176,9 @@ export interface StudyNote {
   content: string;
   tags: string[];
   isPinned: boolean;
+  sourceMaterialId?: string | null;
+  sourceReference?: string | null;
+  generatedBy?: ContentOrigin;
   createdAt: string;
   updatedAt: string;
 }
@@ -117,6 +192,10 @@ export interface Flashcard {
   timesReviewed: number;
   correctCount: number;
   lastReviewedAt: string | null;
+  sourceMaterialId?: string | null;
+  sourceReference?: string | null;
+  difficulty?: "easy" | "medium" | "hard";
+  generatedBy?: ContentOrigin;
   createdAt: string;
 }
 
@@ -125,6 +204,8 @@ export interface Quiz {
   subjectId: string | null;
   title: string;
   description: string;
+  sourceMaterialId?: string | null;
+  generatedBy?: ContentOrigin;
   createdAt: string;
 }
 
@@ -137,6 +218,7 @@ export interface QuizQuestion {
   correctAnswer: string;
   explanation: string;
   orderIndex: number;
+  sourceReference?: string | null;
 }
 
 export interface QuizAttemptAnswer {

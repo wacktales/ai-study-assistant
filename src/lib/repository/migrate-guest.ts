@@ -9,6 +9,7 @@ export interface GuestItemCounts {
   notes: number;
   flashcards: number;
   quizzes: number;
+  studyMaterials: number;
   total: number;
 }
 
@@ -21,6 +22,7 @@ export function countGuestItems(snapshot: StudyWorkspaceSnapshot): GuestItemCoun
     notes: snapshot.notes.length,
     flashcards: snapshot.flashcards.length,
     quizzes: snapshot.quizzes.length,
+    studyMaterials: (snapshot.studyMaterials ?? []).length,
   };
   return {
     ...counts,
@@ -31,7 +33,8 @@ export function countGuestItems(snapshot: StudyWorkspaceSnapshot): GuestItemCoun
       counts.studySessions +
       counts.notes +
       counts.flashcards +
-      counts.quizzes,
+      counts.quizzes +
+      counts.studyMaterials,
   };
 }
 
@@ -55,7 +58,7 @@ export async function migrateGuestDataToSupabase(
   }
 
   try {
-    // 1. Subjects first (referenced by tasks, exams, notes, flashcards, quizzes, sessions)
+    // 1. Subjects first (referenced by tasks, exams, notes, flashcards, quizzes, sessions, materials)
     if (guestData.subjects.length > 0) {
       const { error } = await supabase.from("subjects").upsert(
         guestData.subjects.map((s) => ({
@@ -68,6 +71,59 @@ export async function migrateGuestDataToSupabase(
         })),
       );
       if (error) throw new Error(`Subjects migration failed: ${error.message}`);
+    }
+
+    // 1b. Study Materials & Sections (referenced optionally by notes, flashcards, quizzes, tasks)
+    if ((guestData.studyMaterials ?? []).length > 0) {
+      const { error } = await supabase.from("study_materials").upsert(
+        guestData.studyMaterials.map((m) => ({
+          id: m.id,
+          user_id: userId,
+          subject_id: m.subjectId,
+          folder: m.folder,
+          title: m.title,
+          file_name: m.fileName,
+          file_extension: m.fileExtension,
+          mime_type: m.mimeType,
+          file_size_bytes: m.fileSizeBytes,
+          storage_path: null,
+          status: m.status,
+          error_message: m.errorMessage,
+          page_or_slide_count: m.pageOrSlideCount,
+          word_count: m.wordCount,
+          processing_origin: m.processingOrigin,
+          summary: m.summary,
+          key_topics: m.keyTopics,
+          glossary_terms: m.glossaryTerms,
+          formulas: m.formulas,
+          exam_topics: m.examTopics,
+          last_studied_at: m.lastStudiedAt,
+          created_at: m.createdAt,
+          updated_at: m.updatedAt,
+        })),
+      );
+      if (error) throw new Error(`Study materials migration failed: ${error.message}`);
+    }
+
+    if ((guestData.studyMaterialSections ?? []).length > 0) {
+      const { error } = await supabase.from("study_material_sections").upsert(
+        guestData.studyMaterialSections.map((sec) => ({
+          id: sec.id,
+          material_id: sec.materialId,
+          user_id: userId,
+          section_index: sec.sectionIndex,
+          title: sec.title,
+          source_ref: sec.sourceRef,
+          content: sec.content,
+          summary: sec.summary,
+          key_terms: sec.keyTerms,
+          formulas: sec.formulas,
+          is_exam_relevant: sec.isExamRelevant,
+          studied: sec.studied,
+          origin: sec.origin,
+        })),
+      );
+      if (error) throw new Error(`Material sections migration failed: ${error.message}`);
     }
 
     // 2. Tasks

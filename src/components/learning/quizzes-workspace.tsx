@@ -42,6 +42,7 @@ export function QuizzesWorkspace() {
   const quizzes = workspace?.quizzes ?? [];
   const allQuestions = workspace?.quizQuestions ?? [];
   const allAttempts = workspace?.quizAttempts ?? [];
+  const materials = workspace?.studyMaterials ?? [];
 
   const [selectedQuizId, setSelectedQuizId] = React.useState<string | null>(
     null,
@@ -101,12 +102,16 @@ export function QuizzesWorkspace() {
     e.preventDefault();
     if (!activeQuiz || !qPrompt.trim()) return;
 
+    const isTextType =
+      qType === "identification" || qType === "short_answer";
     const options =
       qType === "true_false"
         ? ["True", "False"]
-        : qOptions.map((o) => o.trim()).filter(Boolean);
+        : isTextType
+          ? []
+          : qOptions.map((o) => o.trim()).filter(Boolean);
 
-    if (options.length < 2) {
+    if (!isTextType && options.length < 2) {
       showToast({
         title: "Need at least 2 options",
         type: "error",
@@ -114,7 +119,19 @@ export function QuizzesWorkspace() {
       return;
     }
 
-    const correctAnswer = options.includes(qCorrect) ? qCorrect : options[0];
+    if (isTextType && !qCorrect.trim()) {
+      showToast({
+        title: "Please enter the expected correct answer",
+        type: "error",
+      });
+      return;
+    }
+
+    const correctAnswer = isTextType
+      ? qCorrect.trim()
+      : options.includes(qCorrect)
+        ? qCorrect
+        : options[0];
 
     await createQuizQuestion({
       quizId: activeQuiz.id,
@@ -185,29 +202,49 @@ export function QuizzesWorkspace() {
                 <p className="text-sm font-semibold">
                   {idx + 1}. {q.prompt}
                 </p>
-                <div className="space-y-2">
-                  {q.options.map((opt) => (
-                    <label
-                      key={opt}
-                      className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2 text-sm cursor-pointer hover:bg-muted/50"
-                    >
-                      <input
-                        type="radio"
-                        name={`q-${q.id}`}
-                        value={opt}
-                        checked={answersByQuestion[q.id] === opt}
-                        onChange={() =>
-                          setAnswersByQuestion((prev) => ({
-                            ...prev,
-                            [q.id]: opt,
-                          }))
-                        }
-                        required
-                      />
-                      <span>{opt}</span>
-                    </label>
-                  ))}
-                </div>
+                {q.questionType === "identification" ||
+                q.questionType === "short_answer" ? (
+                  <Input
+                    aria-label={`Answer for question ${idx + 1}`}
+                    placeholder={
+                      q.questionType === "identification"
+                        ? "Type the exact term..."
+                        : "Write your brief answer..."
+                    }
+                    value={answersByQuestion[q.id] ?? ""}
+                    onChange={(e) =>
+                      setAnswersByQuestion((prev) => ({
+                        ...prev,
+                        [q.id]: e.target.value,
+                      }))
+                    }
+                    required
+                  />
+                ) : (
+                  <div className="space-y-2">
+                    {q.options.map((opt) => (
+                      <label
+                        key={opt}
+                        className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2 text-sm cursor-pointer hover:bg-muted/50"
+                      >
+                        <input
+                          type="radio"
+                          name={`q-${q.id}`}
+                          value={opt}
+                          checked={answersByQuestion[q.id] === opt}
+                          onChange={() =>
+                            setAnswersByQuestion((prev) => ({
+                              ...prev,
+                              [q.id]: opt,
+                            }))
+                          }
+                          required
+                        />
+                        <span>{opt}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
             <Button type="submit" size="lg">
@@ -306,6 +343,7 @@ export function QuizzesWorkspace() {
                       Your answer:{" "}
                       <strong>{ans.selectedAnswer || "None"}</strong> · Correct
                       answer: <strong>{ans.correctAnswer}</strong>
+                      {q.sourceReference ? ` · Ref: ${q.sourceReference}` : ""}
                     </p>
                     {q.explanation && (
                       <p className="text-xs text-muted-foreground">
@@ -341,8 +379,17 @@ export function QuizzesWorkspace() {
                         <Badge variant="secondary">
                           {q.questionType === "true_false"
                             ? "True / False"
-                            : "Multiple Choice"}
+                            : q.questionType === "identification"
+                              ? "Identification"
+                              : q.questionType === "short_answer"
+                                ? "Short Answer"
+                                : "Multiple Choice"}
                         </Badge>
+                        {q.sourceReference && (
+                          <Badge variant="outline" className="text-[10px]">
+                            {q.sourceReference}
+                          </Badge>
+                        )}
                         <span className="text-sm font-medium">
                           {idx + 1}. {q.prompt}
                         </span>
@@ -416,6 +463,8 @@ export function QuizzesWorkspace() {
               >
                 <option value="mcq">Multiple Choice</option>
                 <option value="true_false">True / False</option>
+                <option value="identification">Identification</option>
+                <option value="short_answer">Short Answer</option>
               </Select>
             </div>
             <div className="space-y-1">
@@ -469,7 +518,7 @@ export function QuizzesWorkspace() {
                   </Select>
                 </div>
               </div>
-            ) : (
+            ) : qType === "true_false" ? (
               <div className="space-y-1">
                 <label htmlFor="q-tf" className="text-xs font-medium">
                   Correct Answer
@@ -482,6 +531,19 @@ export function QuizzesWorkspace() {
                   <option value="True">True</option>
                   <option value="False">False</option>
                 </Select>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <label htmlFor="q-text-answer" className="text-xs font-medium">
+                  Expected Answer
+                </label>
+                <Input
+                  id="q-text-answer"
+                  placeholder="Enter expected answer..."
+                  value={qCorrect}
+                  onChange={(e) => setQCorrect(e.target.value)}
+                  required
+                />
               </div>
             )}
 
@@ -552,6 +614,12 @@ export function QuizzesWorkspace() {
                       <CardTitle className="text-base">{quiz.title}</CardTitle>
                       <CardDescription>
                         {subj?.name ?? "General"} · {qCount} question(s)
+                        {quiz.sourceMaterialId
+                          ? ` · Source: ${
+                              materials.find((m) => m.id === quiz.sourceMaterialId)
+                                ?.title ?? "Material"
+                            }`
+                          : ""}
                       </CardDescription>
                     </div>
                     <Button

@@ -9,6 +9,8 @@ import type {
   Quiz,
   QuizAttempt,
   QuizQuestion,
+  StudyMaterial,
+  StudyMaterialSection,
   StudyNote,
   StudySession,
   StudyTask,
@@ -41,6 +43,8 @@ export function createEmptyGuestWorkspace(): StudyWorkspaceSnapshot {
     quizzes: [],
     quizQuestions: [],
     quizAttempts: [],
+    studyMaterials: [],
+    studyMaterialSections: [],
   };
 }
 
@@ -64,6 +68,8 @@ export function readGuestWorkspace(): StudyWorkspaceSnapshot {
     return {
       ...base,
       ...parsed,
+      studyMaterials: parsed.studyMaterials ?? [],
+      studyMaterialSections: parsed.studyMaterialSections ?? [],
       profile: { ...base.profile, ...(parsed.profile ?? {}), isGuest: true },
       preferences: {
         ...base.preferences,
@@ -150,6 +156,9 @@ export function createGuestRepository(): StudyRepository {
         ),
         quizzes: data.quizzes.map((q) =>
           q.subjectId === id ? { ...q, subjectId: null } : q,
+        ),
+        studyMaterials: (data.studyMaterials ?? []).map((m) =>
+          m.subjectId === id ? { ...m, subjectId: null } : m,
         ),
       });
     },
@@ -358,6 +367,115 @@ export function createGuestRepository(): StudyRepository {
         quizAttempts: [attempt, ...data.quizAttempts],
       });
       return attempt;
+    },
+
+    async createStudyMaterial(input) {
+      const data = readGuestWorkspace();
+      const now = new Date().toISOString();
+      const material: StudyMaterial = {
+        ...input,
+        id: crypto.randomUUID(),
+        createdAt: now,
+        updatedAt: now,
+      };
+      writeGuestWorkspace({
+        ...data,
+        studyMaterials: [material, ...(data.studyMaterials ?? [])],
+      });
+      return material;
+    },
+
+    async updateStudyMaterial(id, patch) {
+      const data = readGuestWorkspace();
+      let updatedMaterial: StudyMaterial | null = null;
+      const studyMaterials = (data.studyMaterials ?? []).map((mat) => {
+        if (mat.id !== id) return mat;
+        updatedMaterial = {
+          ...mat,
+          ...patch,
+          updatedAt: new Date().toISOString(),
+        };
+        return updatedMaterial;
+      });
+      if (!updatedMaterial) throw new Error("Study material not found");
+      writeGuestWorkspace({ ...data, studyMaterials });
+      return updatedMaterial;
+    },
+
+    async deleteStudyMaterial(id, options) {
+      const data = readGuestWorkspace();
+      const removeDerived = options?.deleteDerivedResources ?? false;
+      const removedQuizIds = new Set(
+        removeDerived
+          ? data.quizzes.filter((q) => q.sourceMaterialId === id).map((q) => q.id)
+          : [],
+      );
+      writeGuestWorkspace({
+        ...data,
+        studyMaterials: (data.studyMaterials ?? []).filter((m) => m.id !== id),
+        studyMaterialSections: (data.studyMaterialSections ?? []).filter(
+          (s) => s.materialId !== id,
+        ),
+        notes: removeDerived
+          ? data.notes.filter((n) => n.sourceMaterialId !== id)
+          : data.notes.map((n) =>
+              n.sourceMaterialId === id ? { ...n, sourceMaterialId: null } : n,
+            ),
+        flashcards: removeDerived
+          ? data.flashcards.filter((f) => f.sourceMaterialId !== id)
+          : data.flashcards.map((f) =>
+              f.sourceMaterialId === id ? { ...f, sourceMaterialId: null } : f,
+            ),
+        quizzes: removeDerived
+          ? data.quizzes.filter((q) => q.sourceMaterialId !== id)
+          : data.quizzes.map((q) =>
+              q.sourceMaterialId === id ? { ...q, sourceMaterialId: null } : q,
+            ),
+        quizQuestions: removeDerived
+          ? data.quizQuestions.filter((q) => !removedQuizIds.has(q.quizId))
+          : data.quizQuestions,
+        quizAttempts: removeDerived
+          ? data.quizAttempts.filter((a) => !removedQuizIds.has(a.quizId))
+          : data.quizAttempts,
+        tasks: removeDerived
+          ? data.tasks.filter((t) => t.sourceMaterialId !== id)
+          : data.tasks.map((t) =>
+              t.sourceMaterialId === id ? { ...t, sourceMaterialId: null } : t,
+            ),
+      });
+    },
+
+    async replaceMaterialSections(materialId, sectionsInput) {
+      const data = readGuestWorkspace();
+      const created: StudyMaterialSection[] = sectionsInput.map((sec, idx) => ({
+        ...sec,
+        id: crypto.randomUUID(),
+        materialId,
+        sectionIndex: sec.sectionIndex ?? idx,
+      }));
+      const kept = (data.studyMaterialSections ?? []).filter(
+        (s) => s.materialId !== materialId,
+      );
+      writeGuestWorkspace({
+        ...data,
+        studyMaterialSections: [...kept, ...created],
+      });
+      return created;
+    },
+
+    async updateMaterialSection(id, patch) {
+      const data = readGuestWorkspace();
+      let updatedSec: StudyMaterialSection | null = null;
+      const studyMaterialSections = (data.studyMaterialSections ?? []).map(
+        (sec) => {
+          if (sec.id !== id) return sec;
+          updatedSec = { ...sec, ...patch };
+          return updatedSec;
+        },
+      );
+      if (!updatedSec) throw new Error("Material section not found");
+      writeGuestWorkspace({ ...data, studyMaterialSections });
+      return updatedSec;
     },
   };
 }

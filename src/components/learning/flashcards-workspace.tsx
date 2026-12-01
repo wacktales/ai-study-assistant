@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   Check,
+  Edit3,
   Layers,
   Play,
   Plus,
@@ -34,12 +35,14 @@ export function FlashcardsWorkspace() {
 
   const subjects = workspace?.subjects ?? [];
   const flashcards = workspace?.flashcards ?? [];
+  const materials = workspace?.studyMaterials ?? [];
 
   const [subjectFilter, setSubjectFilter] = React.useState("all");
   const [topicFilter, setTopicFilter] = React.useState("all");
 
-  // Create modal
+  // Create / Edit modal
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [editingCard, setEditingCard] = React.useState<Flashcard | null>(null);
   const [subjectId, setSubjectId] = React.useState("");
   const [topic, setTopic] = React.useState("");
   const [front, setFront] = React.useState("");
@@ -63,6 +66,24 @@ export function FlashcardsWorkspace() {
     return true;
   });
 
+  function openNewCardModal() {
+    setEditingCard(null);
+    setSubjectId("");
+    setTopic("");
+    setFront("");
+    setBack("");
+    setCreateOpen(true);
+  }
+
+  function openEditCardModal(card: Flashcard) {
+    setEditingCard(card);
+    setSubjectId(card.subjectId ?? "");
+    setTopic(card.topic);
+    setFront(card.front);
+    setBack(card.back);
+    setCreateOpen(true);
+  }
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     const parsed = flashcardSchema.safeParse({
@@ -79,11 +100,17 @@ export function FlashcardsWorkspace() {
       });
       return;
     }
-    await createFlashcard(parsed.data);
+    if (editingCard) {
+      await updateFlashcard(editingCard.id, parsed.data);
+      showToast({ title: "Flashcard updated", type: "success" });
+    } else {
+      await createFlashcard(parsed.data);
+      showToast({ title: "Flashcard added", type: "success" });
+    }
+    setEditingCard(null);
     setFront("");
     setBack("");
     setCreateOpen(false);
-    showToast({ title: "Flashcard added", type: "success" });
   }
 
   function startReview() {
@@ -215,7 +242,7 @@ export function FlashcardsWorkspace() {
             <Play className="h-4 w-4" />
             Study Deck ({filteredCards.length})
           </Button>
-          <Button onClick={() => setCreateOpen(true)}>
+          <Button onClick={openNewCardModal}>
             <Plus className="h-4 w-4" />
             Add Flashcard
           </Button>
@@ -228,7 +255,7 @@ export function FlashcardsWorkspace() {
           title="No flashcards yet"
           description="Create question-and-answer flashcards grouped by topic for fast active-recall revision."
           action={
-            <Button onClick={() => setCreateOpen(true)}>
+            <Button onClick={openNewCardModal}>
               <Plus className="h-4 w-4" />
               Create Flashcard
             </Button>
@@ -238,6 +265,9 @@ export function FlashcardsWorkspace() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredCards.map((card) => {
             const subj = subjects.find((s) => s.id === card.subjectId);
+            const mat = card.sourceMaterialId
+              ? materials.find((m) => m.id === card.sourceMaterialId)
+              : null;
             const accuracy =
               card.timesReviewed > 0
                 ? Math.round((card.correctCount / card.timesReviewed) * 100)
@@ -247,14 +277,24 @@ export function FlashcardsWorkspace() {
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="secondary">{card.topic}</Badge>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Delete flashcard"
-                      onClick={() => setDeleteTarget(card)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
-                    </Button>
+                    <div className="flex items-center gap-0.5">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Edit flashcard"
+                        onClick={() => openEditCardModal(card)}
+                      >
+                        <Edit3 className="h-3.5 w-3.5 text-muted-foreground" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Delete flashcard"
+                        onClick={() => setDeleteTarget(card)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
+                      </Button>
+                    </div>
                   </div>
                   <CardDescription>{subj?.name ?? "General"}</CardDescription>
                 </CardHeader>
@@ -263,6 +303,12 @@ export function FlashcardsWorkspace() {
                   <p className="text-xs text-muted-foreground border-t border-border pt-2">
                     Answer: {card.back}
                   </p>
+                  {(mat || card.sourceReference) && (
+                    <Badge variant="outline" className="text-[10px]">
+                      Source: {mat?.title ?? "Material"}
+                      {card.sourceReference ? ` (${card.sourceReference})` : ""}
+                    </Badge>
+                  )}
                   <p className="text-[11px] text-muted-foreground">
                     Reviewed {card.timesReviewed}x
                     {accuracy !== null ? ` · ${accuracy}% recall` : ""}
@@ -276,8 +322,11 @@ export function FlashcardsWorkspace() {
 
       <Dialog
         open={createOpen}
-        onOpenChange={setCreateOpen}
-        title="Add Flashcard"
+        onOpenChange={(open) => {
+          setCreateOpen(open);
+          if (!open) setEditingCard(null);
+        }}
+        title={editingCard ? "Edit Flashcard" : "Add Flashcard"}
       >
         <form onSubmit={handleCreate} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">

@@ -3,6 +3,7 @@
 import {
   Award,
   BarChart3,
+  BookOpen,
   CheckCircle2,
   Clock,
   Flame,
@@ -210,6 +211,79 @@ export default function ProgressPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Study Materials Mastery & Revision */}
+      {(metrics.materialsCount > 0 || metrics.topicsNeedingRevision.length > 0) && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="h-5 w-5 text-primary" />
+                Study Materials Mastery
+              </CardTitle>
+              <CardDescription>
+                Materials studied: {metrics.materialsStudiedCount} /{" "}
+                {metrics.materialsCount} · Topics studied:{" "}
+                {metrics.topicsStudiedCount} / {metrics.totalTopicsCount}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {metrics.materialQuizStats.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Upload study materials to track topic completion and quiz performance.
+                </p>
+              ) : (
+                metrics.materialQuizStats.map((stat) => (
+                  <div
+                    key={stat.materialId}
+                    className="flex items-center justify-between rounded-xl bg-muted/40 border border-border px-3 py-2 text-xs"
+                  >
+                    <span className="font-medium truncate">{stat.title}</span>
+                    <Badge
+                      variant={
+                        stat.averagePercentage !== null &&
+                        stat.averagePercentage >= 75
+                          ? "success"
+                          : "secondary"
+                      }
+                    >
+                      {stat.averagePercentage !== null
+                        ? `${stat.averagePercentage}% avg (${stat.attemptsCount} quiz)`
+                        : "No quiz yet"}
+                    </Badge>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">
+                Topics Needing Revision
+              </CardTitle>
+              <CardDescription>
+                Unstudied exam-relevant topics and low-recall flashcard decks
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {metrics.topicsNeedingRevision.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Great job — no urgent revision gaps flagged right now.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {metrics.topicsNeedingRevision.map((topic) => (
+                    <Badge key={topic} variant="warning">
+                      {topic}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Achievements & Session History */}
       <div className="grid gap-6 lg:grid-cols-2">

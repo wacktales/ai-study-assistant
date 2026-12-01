@@ -264,7 +264,10 @@ export function MonitoringProvider({
 
   // ---- Start/restart ML engine ----
   function startEngine() {
-    engineRef.current?.stop();
+    // Guard: don't create a second engine if one is already running
+    if (engineRef.current) {
+      engineRef.current.stop();
+    }
 
     if (!hiddenVideoRef.current) return;
 
@@ -356,10 +359,15 @@ export function MonitoringProvider({
 
   // ---- Restart engine when AI is unpaused and status is active ----
   React.useEffect(() => {
-    if (status === "active" && !aiPaused && streamRef.current) {
-      if (!engineRef.current) {
-        startEngine();
-      }
+    // Only start if status is active, AI is not paused, stream exists,
+    // and no engine is currently running (prevents double-start)
+    if (
+      status === "active" &&
+      !aiPaused &&
+      streamRef.current &&
+      !engineRef.current
+    ) {
+      startEngine();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, aiPaused]);

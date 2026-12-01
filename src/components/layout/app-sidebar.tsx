@@ -7,6 +7,7 @@ import {
   BookOpen,
   CalendarDays,
   FileText,
+  FolderOpen,
   GraduationCap,
   HelpCircle,
   Home,
@@ -35,6 +36,7 @@ export const NAV_ITEMS = [
 ] as const;
 
 const QUICK_LINKS = [
+  { href: "/learning?tab=materials", label: "Study Materials", icon: FolderOpen },
   { href: "/learning?tab=notes", label: "Notes Library", icon: FileText },
   { href: "/learning?tab=flashcards", label: "Flashcards", icon: Layers },
   { href: "/learning?tab=quizzes", label: "Practice Quizzes", icon: HelpCircle },

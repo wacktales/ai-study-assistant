@@ -5,13 +5,21 @@ import {
   type StudyWorkspaceSnapshot,
 } from "./types";
 import type {
+  ContentOrigin,
   Examination,
   Flashcard,
+  MaterialFileExtension,
+  MaterialFormula,
+  MaterialKeyTerm,
+  MaterialStatus,
   MonitoringSessionSummary,
+  ProcessingOrigin,
   Quiz,
   QuizAttempt,
   QuizAttemptAnswer,
   QuizQuestion,
+  StudyMaterial,
+  StudyMaterialSection,
   StudyNote,
   StudySession,
   StudyTask,
@@ -56,6 +64,8 @@ export function createSupabaseRepository(
         quizzesRes,
         questionsRes,
         attemptsRes,
+        materialsRes,
+        sectionsRes,
       ] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
         supabase
@@ -99,6 +109,14 @@ export function createSupabaseRepository(
           .from("quiz_attempts")
           .select("*")
           .order("completed_at", { ascending: false }),
+        supabase
+          .from("study_materials")
+          .select("*")
+          .order("updated_at", { ascending: false }),
+        supabase
+          .from("study_material_sections")
+          .select("*")
+          .order("section_index", { ascending: true }),
       ]);
 
       const profileRow = profileRes.data;
@@ -172,6 +190,9 @@ export function createSupabaseRepository(
           completed: row.completed,
           dueDate: row.due_date,
           isAssignment: row.is_assignment,
+          sourceMaterialId: row.source_material_id ?? null,
+          sourceReference: row.source_reference ?? null,
+          linkedExamId: row.linked_exam_id ?? null,
           createdAt: row.created_at,
           completedAt: row.completed_at,
         })),
@@ -205,6 +226,9 @@ export function createSupabaseRepository(
           content: row.content ?? "",
           tags: row.tags ?? [],
           isPinned: row.is_pinned ?? false,
+          sourceMaterialId: row.source_material_id ?? null,
+          sourceReference: row.source_reference ?? null,
+          generatedBy: (row.generated_by as ContentOrigin | undefined) ?? "manual",
           createdAt: row.created_at,
           updatedAt: row.updated_at,
         })),
@@ -217,6 +241,10 @@ export function createSupabaseRepository(
           timesReviewed: row.times_reviewed ?? 0,
           correctCount: row.correct_count ?? 0,
           lastReviewedAt: row.last_reviewed_at,
+          sourceMaterialId: row.source_material_id ?? null,
+          sourceReference: row.source_reference ?? null,
+          difficulty: (row.difficulty as "easy" | "medium" | "hard" | undefined) ?? "medium",
+          generatedBy: (row.generated_by as ContentOrigin | undefined) ?? "manual",
           createdAt: row.created_at,
         })),
         quizzes: (quizzesRes.data ?? []).map((row) => ({
@@ -224,6 +252,8 @@ export function createSupabaseRepository(
           subjectId: row.subject_id,
           title: row.title,
           description: row.description ?? "",
+          sourceMaterialId: row.source_material_id ?? null,
+          generatedBy: (row.generated_by as ContentOrigin | undefined) ?? "manual",
           createdAt: row.created_at,
         })),
         quizQuestions: (questionsRes.data ?? []).map((row) => ({
@@ -235,6 +265,7 @@ export function createSupabaseRepository(
           correctAnswer: row.correct_answer,
           explanation: row.explanation ?? "",
           orderIndex: row.order_index ?? 0,
+          sourceReference: row.source_reference ?? null,
         })),
         quizAttempts: (attemptsRes.data ?? []).map((row) => ({
           id: row.id,
@@ -243,6 +274,44 @@ export function createSupabaseRepository(
           totalQuestions: row.total_questions,
           answers: (row.answers as QuizAttemptAnswer[]) ?? [],
           completedAt: row.completed_at,
+        })),
+        studyMaterials: (materialsRes.data ?? []).map((row) => ({
+          id: row.id,
+          subjectId: row.subject_id ?? null,
+          folder: row.folder ?? "General",
+          title: row.title,
+          fileName: row.file_name,
+          fileExtension: row.file_extension as MaterialFileExtension,
+          mimeType: row.mime_type ?? "application/octet-stream",
+          fileSizeBytes: Number(row.file_size_bytes ?? 0),
+          storagePath: row.storage_path ?? null,
+          status: (row.status as MaterialStatus) ?? "ready",
+          errorMessage: row.error_message ?? null,
+          pageOrSlideCount: row.page_or_slide_count ?? null,
+          wordCount: row.word_count ?? 0,
+          processingOrigin: (row.processing_origin as ProcessingOrigin) ?? "local",
+          summary: row.summary ?? "",
+          keyTopics: (row.key_topics as string[]) ?? [],
+          glossaryTerms: (row.glossary_terms as MaterialKeyTerm[]) ?? [],
+          formulas: (row.formulas as MaterialFormula[]) ?? [],
+          examTopics: (row.exam_topics as string[]) ?? [],
+          lastStudiedAt: row.last_studied_at ?? null,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        })),
+        studyMaterialSections: (sectionsRes.data ?? []).map((row) => ({
+          id: row.id,
+          materialId: row.material_id,
+          sectionIndex: row.section_index ?? 0,
+          title: row.title,
+          sourceRef: row.source_ref ?? "Section 1",
+          content: row.content ?? "",
+          summary: row.summary ?? "",
+          keyTerms: (row.key_terms as MaterialKeyTerm[]) ?? [],
+          formulas: (row.formulas as string[]) ?? [],
+          isExamRelevant: row.is_exam_relevant ?? false,
+          studied: row.studied ?? false,
+          origin: (row.origin as ProcessingOrigin) ?? "local",
         })),
       };
     },
@@ -292,6 +361,9 @@ export function createSupabaseRepository(
         sound_notifications: merged.soundNotifications,
         browser_notifications: merged.browserNotifications,
         webcam_monitoring_default: merged.webcamMonitoringDefault,
+        distraction_alarm_enabled: merged.distractionAlarmEnabled,
+        distraction_alarm_sound_enabled: merged.distractionAlarmSoundEnabled,
+        distraction_alarm_sensitivity: merged.distractionAlarmSensitivity,
         ml_feature_flags: merged.mlFeatureFlags,
         updated_at: new Date().toISOString(),
       });
@@ -344,6 +416,9 @@ export function createSupabaseRepository(
           completed: input.completed,
           due_date: input.dueDate,
           is_assignment: input.isAssignment,
+          source_material_id: input.sourceMaterialId ?? null,
+          source_reference: input.sourceReference ?? null,
+          linked_exam_id: input.linkedExamId ?? null,
           completed_at: input.completed ? new Date().toISOString() : null,
         })
         .select()
@@ -358,6 +433,9 @@ export function createSupabaseRepository(
         completed: data.completed,
         dueDate: data.due_date,
         isAssignment: data.is_assignment,
+        sourceMaterialId: data.source_material_id ?? null,
+        sourceReference: data.source_reference ?? null,
+        linkedExamId: data.linked_exam_id ?? null,
         createdAt: data.created_at,
         completedAt: data.completed_at,
       };
@@ -497,6 +575,9 @@ export function createSupabaseRepository(
           content: input.content,
           tags: input.tags,
           is_pinned: input.isPinned,
+          source_material_id: input.sourceMaterialId ?? null,
+          source_reference: input.sourceReference ?? null,
+          generated_by: input.generatedBy ?? "manual",
         })
         .select()
         .single();
@@ -508,6 +589,9 @@ export function createSupabaseRepository(
         content: data.content ?? "",
         tags: data.tags ?? [],
         isPinned: data.is_pinned ?? false,
+        sourceMaterialId: data.source_material_id ?? null,
+        sourceReference: data.source_reference ?? null,
+        generatedBy: (data.generated_by as ContentOrigin | undefined) ?? "manual",
         createdAt: data.created_at,
         updatedAt: data.updated_at,
       };
@@ -565,6 +649,10 @@ export function createSupabaseRepository(
           topic: input.topic,
           front: input.front,
           back: input.back,
+          source_material_id: input.sourceMaterialId ?? null,
+          source_reference: input.sourceReference ?? null,
+          difficulty: input.difficulty ?? "medium",
+          generated_by: input.generatedBy ?? "manual",
         })
         .select()
         .single();
@@ -578,6 +666,10 @@ export function createSupabaseRepository(
         timesReviewed: data.times_reviewed ?? 0,
         correctCount: data.correct_count ?? 0,
         lastReviewedAt: data.last_reviewed_at,
+        sourceMaterialId: data.source_material_id ?? null,
+        sourceReference: data.source_reference ?? null,
+        difficulty: (data.difficulty as "easy" | "medium" | "hard" | undefined) ?? "medium",
+        generatedBy: (data.generated_by as ContentOrigin | undefined) ?? "manual",
         createdAt: data.created_at,
       };
     },
@@ -637,6 +729,8 @@ export function createSupabaseRepository(
           subject_id: input.subjectId,
           title: input.title,
           description: input.description,
+          source_material_id: input.sourceMaterialId ?? null,
+          generated_by: input.generatedBy ?? "manual",
         })
         .select()
         .single();
@@ -646,6 +740,8 @@ export function createSupabaseRepository(
         subjectId: data.subject_id,
         title: data.title,
         description: data.description ?? "",
+        sourceMaterialId: data.source_material_id ?? null,
+        generatedBy: (data.generated_by as ContentOrigin | undefined) ?? "manual",
         createdAt: data.created_at,
       };
     },
@@ -673,6 +769,7 @@ export function createSupabaseRepository(
           correct_answer: input.correctAnswer,
           explanation: input.explanation,
           order_index: input.orderIndex,
+          source_reference: input.sourceReference ?? null,
         })
         .select()
         .single();
@@ -686,6 +783,7 @@ export function createSupabaseRepository(
         correctAnswer: data.correct_answer,
         explanation: data.explanation ?? "",
         orderIndex: data.order_index ?? 0,
+        sourceReference: data.source_reference ?? null,
       };
     },
 
@@ -720,6 +818,216 @@ export function createSupabaseRepository(
         totalQuestions: data.total_questions,
         answers: (data.answers as QuizAttemptAnswer[]) ?? [],
         completedAt: data.completed_at,
+      };
+    },
+
+    async createStudyMaterial(input): Promise<StudyMaterial> {
+      const userId = await requireUserId(supabase);
+      const { data, error } = await supabase
+        .from("study_materials")
+        .insert({
+          user_id: userId,
+          subject_id: input.subjectId,
+          folder: input.folder,
+          title: input.title,
+          file_name: input.fileName,
+          file_extension: input.fileExtension,
+          mime_type: input.mimeType,
+          file_size_bytes: input.fileSizeBytes,
+          storage_path: input.storagePath,
+          status: input.status,
+          error_message: input.errorMessage,
+          page_or_slide_count: input.pageOrSlideCount,
+          word_count: input.wordCount,
+          processing_origin: input.processingOrigin,
+          summary: input.summary,
+          key_topics: input.keyTopics,
+          glossary_terms: input.glossaryTerms,
+          formulas: input.formulas,
+          exam_topics: input.examTopics,
+          last_studied_at: input.lastStudiedAt,
+        })
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      return {
+        id: data.id,
+        subjectId: data.subject_id ?? null,
+        folder: data.folder ?? "General",
+        title: data.title,
+        fileName: data.file_name,
+        fileExtension: data.file_extension as MaterialFileExtension,
+        mimeType: data.mime_type,
+        fileSizeBytes: Number(data.file_size_bytes ?? 0),
+        storagePath: data.storage_path ?? null,
+        status: data.status as MaterialStatus,
+        errorMessage: data.error_message ?? null,
+        pageOrSlideCount: data.page_or_slide_count ?? null,
+        wordCount: data.word_count ?? 0,
+        processingOrigin: data.processing_origin as ProcessingOrigin,
+        summary: data.summary ?? "",
+        keyTopics: (data.key_topics as string[]) ?? [],
+        glossaryTerms: (data.glossary_terms as MaterialKeyTerm[]) ?? [],
+        formulas: (data.formulas as MaterialFormula[]) ?? [],
+        examTopics: (data.exam_topics as string[]) ?? [],
+        lastStudiedAt: data.last_studied_at ?? null,
+        createdAt: data.created_at,
+        updatedAt: data.updated_at,
+      };
+    },
+
+    async updateStudyMaterial(id, patch): Promise<StudyMaterial> {
+      const userId = await requireUserId(supabase);
+      const payload: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+      };
+      if (patch.subjectId !== undefined) payload.subject_id = patch.subjectId;
+      if (patch.folder !== undefined) payload.folder = patch.folder;
+      if (patch.title !== undefined) payload.title = patch.title;
+      if (patch.storagePath !== undefined) payload.storage_path = patch.storagePath;
+      if (patch.status !== undefined) payload.status = patch.status;
+      if (patch.errorMessage !== undefined) payload.error_message = patch.errorMessage;
+      if (patch.pageOrSlideCount !== undefined) payload.page_or_slide_count = patch.pageOrSlideCount;
+      if (patch.wordCount !== undefined) payload.word_count = patch.wordCount;
+      if (patch.processingOrigin !== undefined) payload.processing_origin = patch.processingOrigin;
+      if (patch.summary !== undefined) payload.summary = patch.summary;
+      if (patch.keyTopics !== undefined) payload.key_topics = patch.keyTopics;
+      if (patch.glossaryTerms !== undefined) payload.glossary_terms = patch.glossaryTerms;
+      if (patch.formulas !== undefined) payload.formulas = patch.formulas;
+      if (patch.examTopics !== undefined) payload.exam_topics = patch.examTopics;
+      if (patch.lastStudiedAt !== undefined) payload.last_studied_at = patch.lastStudiedAt;
+
+      const { data, error } = await supabase
+        .from("study_materials")
+        .update(payload)
+        .eq("id", id)
+        .eq("user_id", userId)
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      return {
+        id: data.id,
+        subjectId: data.subject_id ?? null,
+        folder: data.folder ?? "General",
+        title: data.title,
+        fileName: data.file_name,
+        fileExtension: data.file_extension as MaterialFileExtension,
+        mimeType: data.mime_type,
+        fileSizeBytes: Number(data.file_size_bytes ?? 0),
+        storagePath: data.storage_path ?? null,
+        status: data.status as MaterialStatus,
+        errorMessage: data.error_message ?? null,
+        pageOrSlideCount: data.page_or_slide_count ?? null,
+        wordCount: data.word_count ?? 0,
+        processingOrigin: data.processing_origin as ProcessingOrigin,
+        summary: data.summary ?? "",
+        keyTopics: (data.key_topics as string[]) ?? [],
+        glossaryTerms: (data.glossary_terms as MaterialKeyTerm[]) ?? [],
+        formulas: (data.formulas as MaterialFormula[]) ?? [],
+        examTopics: (data.exam_topics as string[]) ?? [],
+        lastStudiedAt: data.last_studied_at ?? null,
+        createdAt: data.created_at,
+        updatedAt: data.updated_at,
+      };
+    },
+
+    async deleteStudyMaterial(id, options) {
+      const userId = await requireUserId(supabase);
+      if (options?.deleteDerivedResources) {
+        await Promise.all([
+          supabase.from("notes").delete().eq("source_material_id", id).eq("user_id", userId),
+          supabase.from("flashcards").delete().eq("source_material_id", id).eq("user_id", userId),
+          supabase.from("quizzes").delete().eq("source_material_id", id).eq("user_id", userId),
+          supabase.from("tasks").delete().eq("source_material_id", id).eq("user_id", userId),
+        ]);
+      }
+      const { error } = await supabase
+        .from("study_materials")
+        .delete()
+        .eq("id", id)
+        .eq("user_id", userId);
+      if (error) throw new Error(error.message);
+    },
+
+    async replaceMaterialSections(materialId, sectionsInput): Promise<StudyMaterialSection[]> {
+      const { data, error } = await supabase.rpc("replace_study_material_sections", {
+        p_material_id: materialId,
+        p_sections: sectionsInput.map((sec, idx) => ({
+          section_index: sec.sectionIndex ?? idx,
+          title: sec.title,
+          source_ref: sec.sourceRef,
+          content: sec.content,
+          summary: sec.summary,
+          key_terms: sec.keyTerms,
+          formulas: sec.formulas,
+          is_exam_relevant: sec.isExamRelevant,
+          studied: sec.studied,
+          origin: sec.origin,
+        })),
+      });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row: {
+        id: string;
+        material_id: string;
+        section_index: number;
+        title: string;
+        source_ref: string;
+        content: string;
+        summary: string;
+        key_terms: MaterialKeyTerm[];
+        formulas: string[];
+        is_exam_relevant: boolean;
+        studied: boolean;
+        origin: ProcessingOrigin;
+      }) => ({
+        id: row.id,
+        materialId: row.material_id,
+        sectionIndex: row.section_index ?? 0,
+        title: row.title,
+        sourceRef: row.source_ref ?? "Section 1",
+        content: row.content ?? "",
+        summary: row.summary ?? "",
+        keyTerms: (row.key_terms as MaterialKeyTerm[]) ?? [],
+        formulas: (row.formulas as string[]) ?? [],
+        isExamRelevant: row.is_exam_relevant ?? false,
+        studied: row.studied ?? false,
+        origin: (row.origin as ProcessingOrigin) ?? "local",
+      }));
+    },
+
+    async updateMaterialSection(id, patch): Promise<StudyMaterialSection> {
+      const userId = await requireUserId(supabase);
+      const payload: Record<string, unknown> = {};
+      if (patch.title !== undefined) payload.title = patch.title;
+      if (patch.content !== undefined) payload.content = patch.content;
+      if (patch.summary !== undefined) payload.summary = patch.summary;
+      if (patch.keyTerms !== undefined) payload.key_terms = patch.keyTerms;
+      if (patch.formulas !== undefined) payload.formulas = patch.formulas;
+      if (patch.isExamRelevant !== undefined) payload.is_exam_relevant = patch.isExamRelevant;
+      if (patch.studied !== undefined) payload.studied = patch.studied;
+      if (patch.origin !== undefined) payload.origin = patch.origin;
+
+      const { data, error } = await supabase
+        .from("study_material_sections")
+        .update(payload)
+        .eq("id", id)
+        .eq("user_id", userId)
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      return {
+        id: data.id,
+        materialId: data.material_id,
+        sectionIndex: data.section_index ?? 0,
+        title: data.title,
+        sourceRef: data.source_ref ?? "Section 1",
+        content: data.content ?? "",
+        summary: data.summary ?? "",
+        keyTerms: (data.key_terms as MaterialKeyTerm[]) ?? [],
+        formulas: (data.formulas as string[]) ?? [],
+        isExamRelevant: data.is_exam_relevant ?? false,
+        studied: data.studied ?? false,
+        origin: (data.origin as ProcessingOrigin) ?? "local",
       };
     },
   };

@@ -86,6 +86,9 @@ export class FocusVisionEngine {
   private flags: MLFeatureFlags;
   private alarmPrefs: AlarmPreferences;
   private onUpdate: (snapshot: MLTelemetrySnapshot) => void;
+  /** Consecutive transient tick errors — surfaces error after threshold */
+  private consecutiveTickErrors = 0;
+  private lastTickErrorMsg = "";
 
   constructor(
     flags: MLFeatureFlags,
@@ -304,8 +307,43 @@ export class FocusVisionEngine {
           alarmContributors: this.alarmState.contributors,
           error: null,
         });
-      } catch {
-        // Keep loop resilient across transient video seek/frame glitches
+
+        // Reset consecutive error counter on successful tick
+        this.consecutiveTickErrors = 0;
+      } catch (err) {
+        // Track consecutive errors to surface persistent failures
+        this.consecutiveTickErrors += 1;
+        this.lastTickErrorMsg =
+          err instanceof Error ? err.message : String(err);
+
+        if (this.consecutiveTickErrors <= 3) {
+          // Transient glitch (video seek, frame race) — log and continue
+          if (typeof console !== "undefined") {
+            console.warn(
+              `[FocusVisionEngine] detectForVideo tick error (${this.consecutiveTickErrors}/3):`,
+              this.lastTickErrorMsg,
+            );
+          }
+        } else if (this.consecutiveTickErrors === 4) {
+          // Persistent failure — surface to UI but keep trying
+          if (typeof console !== "undefined") {
+            console.error(
+              "[FocusVisionEngine] Persistent detectForVideo error:",
+              this.lastTickErrorMsg,
+            );
+          }
+          this.onUpdate({
+            ...createIdleTelemetrySnapshot(),
+            status: "low_confidence",
+            headline: "Detection temporarily impaired",
+            guidance:
+              "The vision model encountered repeated errors. Monitoring continues but results may be incomplete.",
+            delegateUsed: this.bundle?.delegateUsed ?? "none",
+            error: this.lastTickErrorMsg,
+          });
+        }
+        // Continue the tick loop regardless — transient errors should not
+        // kill the entire monitoring session
       }
 
       // ~6-7 FPS cadence preserves laptop battery and UI responsiveness

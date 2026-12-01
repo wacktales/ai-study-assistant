@@ -19,8 +19,14 @@
 | `zod` | `^4.6.7` | Schema validation | Shared client/server input validation |
 | `vitest` + Testing Library | `^5.1.2` | Unit & component testing | Configured with `@types/node@^24` for peer compatibility |
 | `@supabase/supabase-js` & `@supabase/ssr` | `latest` | Auth & PostgreSQL RLS | Cookie-based SSR session management + Next 16 `proxy.ts` |
-| `@mediapipe/tasks-vision` | `latest` | Local browser CV/ML | Unified `FaceLandmarker`, `HandLandmarker`, and `ObjectDetector` (`efficientdet_lite0`) on WASM/WebGL |
+| `@mediapipe/tasks-vision` | `1.2.3` | Local browser CV/ML | Unified `FaceLandmarker`, `HandLandmarker`, and `ObjectDetector` (`efficientdet_lite0`) on WASM/WebGL |
+| `pdfjs-dist` | `^5.x` | Local PDF text extraction | Extracts text page-by-page using local worker `public/workers/pdf.worker.min.mjs` |
+| `mammoth` | `^1.x` | Local DOCX parsing | Extracts structured Word headings, paragraphs, and lists |
+| `jszip` | `^3.x` | Local PPTX parsing | Extracts PowerPoint slide XML (`Slide N`) and speaker notes locally |
+| Google Gemini REST API (optional) | `gemini-2.5-flash` | Server-only AI enhancement | Optional (`GEMINI_API_KEY` in `.env.local`) via `/api/materials/ai` |
 
 ## Performance & Privacy Design
 
 - Face & Hand inference throttled to ~6–7 FPS; Smartphone detection throttled to ~1.5 FPS; automatically skips frames when tab is hidden.
+
+- **Study Materials:** PDF.js with a bundled worker, Mammoth for DOCX, JSZip for PPTX, IndexedDB for guest originals, and private Supabase Storage for cloud originals. Optional Gemini requests run through a server route.

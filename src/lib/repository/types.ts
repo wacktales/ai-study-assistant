@@ -4,6 +4,8 @@ import type {
   Quiz,
   QuizAttempt,
   QuizQuestion,
+  StudyMaterial,
+  StudyMaterialSection,
   StudyNote,
   StudySession,
   StudyTask,
@@ -49,6 +51,8 @@ export interface StudyWorkspaceSnapshot {
   quizzes: Quiz[];
   quizQuestions: QuizQuestion[];
   quizAttempts: QuizAttempt[];
+  studyMaterials: StudyMaterial[];
+  studyMaterialSections: StudyMaterialSection[];
 }
 
 export interface StudyRepository {
@@ -74,4 +78,23 @@ export interface StudyRepository {
   createQuizQuestion(input: Omit<QuizQuestion, "id">): Promise<QuizQuestion>;
   deleteQuizQuestion(id: string): Promise<void>;
   recordQuizAttempt(input: Omit<QuizAttempt, "id" | "completedAt">): Promise<QuizAttempt>;
+  createStudyMaterial(
+    input: Omit<StudyMaterial, "id" | "createdAt" | "updatedAt">,
+  ): Promise<StudyMaterial>;
+  updateStudyMaterial(
+    id: string,
+    patch: Partial<StudyMaterial>,
+  ): Promise<StudyMaterial>;
+  deleteStudyMaterial(
+    id: string,
+    options?: { deleteDerivedResources?: boolean },
+  ): Promise<void>;
+  replaceMaterialSections(
+    materialId: string,
+    sections: Array<Omit<StudyMaterialSection, "id" | "materialId">>,
+  ): Promise<StudyMaterialSection[]>;
+  updateMaterialSection(
+    id: string,
+    patch: Partial<StudyMaterialSection>,
+  ): Promise<StudyMaterialSection>;
 }

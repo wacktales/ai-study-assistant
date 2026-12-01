@@ -83,3 +83,17 @@ export const flashcardSchema = z.object({
   front: z.string().trim().min(1, "Front prompt is required.").max(500),
   back: z.string().trim().min(1, "Back answer is required.").max(1000),
 });
+
+export const materialMetaSchema = z.object({
+  title: z.string().trim().min(1, "Material title is required.").max(160),
+  subjectId: z.string().nullable().default(null),
+  folder: z.string().trim().max(60).default("General"),
+});
+
+export const askDocumentQuestionSchema = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(2, "Please enter a question about your study material.")
+    .max(600),
+});

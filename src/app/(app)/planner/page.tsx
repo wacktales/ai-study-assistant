@@ -60,6 +60,7 @@ export default function PlannerPage() {
   const subjects = workspace?.subjects ?? [];
   const tasks = workspace?.tasks ?? [];
   const exams = workspace?.examinations ?? [];
+  const materials = workspace?.studyMaterials ?? [];
 
   const [activeView, setActiveView] = React.useState("tasks");
   const [statusFilter, setStatusFilter] = React.useState<
@@ -76,6 +77,7 @@ export default function PlannerPage() {
     React.useState<TaskPriority>("medium");
   const [taskDueDate, setTaskDueDate] = React.useState("");
   const [taskIsAssignment, setTaskIsAssignment] = React.useState(false);
+  const [taskMaterialId, setTaskMaterialId] = React.useState("");
 
   // Subject Modal
   const [subjectModalOpen, setSubjectModalOpen] = React.useState(false);
@@ -138,11 +140,16 @@ export default function PlannerPage() {
       });
       return;
     }
-    await createTask({ ...parsed.data, completed: false });
+    await createTask({
+      ...parsed.data,
+      completed: false,
+      sourceMaterialId: taskMaterialId || null,
+    });
     setTaskTitle("");
     setTaskDescription("");
     setTaskDueDate("");
     setTaskIsAssignment(false);
+    setTaskMaterialId("");
     setTaskModalOpen(false);
     showToast({ title: "Task added", type: "success" });
   }
@@ -411,8 +418,21 @@ export default function PlannerPage() {
                           >
                             {task.title}
                           </span>
+                          {task.linkedExamId && exams.some((exam) => exam.id === task.linkedExamId) && (
+                            <Badge variant="outline">
+                              Exam: {exams.find((exam) => exam.id === task.linkedExamId)?.title}
+                            </Badge>
+                          )}
                           {task.isAssignment && (
                             <Badge variant="outline">Assignment</Badge>
+                          )}
+                          {task.sourceMaterialId && (
+                            <Badge variant="outline">
+                              Material:{" "}
+                              {materials.find(
+                                (m) => m.id === task.sourceMaterialId,
+                              )?.title ?? "Uploaded File"}
+                            </Badge>
                           )}
                           <Badge
                             variant={
@@ -758,6 +778,25 @@ export default function PlannerPage() {
             />
             Mark as graded assignment
           </label>
+          {materials.length > 0 && (
+            <div className="space-y-1">
+              <label htmlFor="task-material" className="text-xs font-medium">
+                Link Study Material (Optional)
+              </label>
+              <Select
+                id="task-material"
+                value={taskMaterialId}
+                onChange={(e) => setTaskMaterialId(e.target.value)}
+              >
+                <option value="">No linked material</option>
+                {materials.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
           <div className="flex justify-end gap-2 pt-2">
             <Button
               variant="outline"

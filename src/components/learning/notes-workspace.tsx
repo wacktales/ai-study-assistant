@@ -25,6 +25,7 @@ export function NotesWorkspace() {
 
   const subjects = workspace?.subjects ?? [];
   const notes = workspace?.notes ?? [];
+  const materials = workspace?.studyMaterials ?? [];
 
   const [searchQuery, setSearchQuery] = React.useState("");
   const [subjectFilter, setSubjectFilter] = React.useState("all");
@@ -200,6 +201,16 @@ export function NotesWorkspace() {
                   <p className="text-sm text-muted-foreground whitespace-pre-line line-clamp-4">
                     {note.content || "Empty note"}
                   </p>
+                  {note.sourceMaterialId && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-primary">
+                      <Badge variant="outline" className="text-[10px]">
+                        From:{" "}
+                        {materials.find((m) => m.id === note.sourceMaterialId)
+                          ?.title ?? "Uploaded Material"}
+                        {note.sourceReference ? ` (${note.sourceReference})` : ""}
+                      </Badge>
+                    </div>
+                  )}
                   {note.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {note.tags.map((tag) => (

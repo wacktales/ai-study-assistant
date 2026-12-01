@@ -1,5 +1,27 @@
 # Changelog
 
+## [Feature] — 2026-12-01 (AI Study Materials Upload, Organization & Integration)
+### File Upload & Document Library
+- Added **Study Materials** tab inside **My Learning** (`src/components/learning/materials-workspace.tsx`, `material-detail-view.tsx`, `material-generators-panel.tsx`, `src/app/(app)/learning/page.tsx`) plus URL `?tab=` & `?materialId=` deep-linking and Sidebar Quick Link.
+- Implemented drag-and-drop multi-file uploader supporting `.pdf`, `.docx`, `.pptx`, `.txt`, and `.md` up to 25 MB, with subject assignment (including quick subject creation), folder tagging, upload progress bar, cancellation (`AbortController`), file type + magic-byte validation (`src/lib/materials/file-validation.ts`), and explicit error explanations for corrupt, empty, legacy binary (`.doc`/`.ppt`), or scanned PDFs.
+- Added private file persistence via IndexedDB in Guest Mode (`src/lib/materials/file-blob-storage.ts`) and private Supabase Storage bucket (`study-materials` with user-scoped RLS in `supabase/migrations/0002_study_materials.sql`) in Cloud Mode.
+
+### Local Extraction, Structural Organization & Generators (No API Key Required)
+- Added pure on-device extractors (`src/lib/materials/extractors.ts`) using `pdfjs-dist` (local worker `public/workers/pdf.worker.min.mjs`, retaining `Page N`), `mammoth` (`.docx` headings/lists), `jszip` (`.pptx` slides & speaker notes retaining `Slide N`), and TXT/Markdown heading parsers.
+- Added deterministic `local-organizer.ts` identifying titles, chapters/sections, definitions/key terms, glossary, formulas/equations, dates, section summaries, and exam-relevant topics (`processingOrigin: "local"`).
+- Implemented interactive **"Organize Study Material"** preview/approval workflow + editable generators (`src/lib/materials/local-generators.ts`) for Notes (8 styles), Flashcards, Quizzes (`mcq`, `true_false`, `identification`, `short_answer` with grounded distractors & `quiz-scoring.ts` text grading), Planner study schedules (explicit user approval required), and cited Document Q&A.
+
+### Server-Side Google Gemini Integration (Optional Key)
+- Added modular `AIStudyProvider` (`src/lib/ai/provider.ts`), `chunkDocumentSections()` (`src/lib/ai/chunking.ts`), `GeminiStudyProvider` (`src/lib/ai/gemini-provider.ts`), and `/api/materials/ai` Route Handler (`GET` capability check, `POST` server-only inference using `GEMINI_API_KEY` from `.env.local`).
+- UI clearly distinguishes `Local Structural Organizer` vs `Gemini AI` outputs and runs seamlessly before any API key is added.
+
+### Deep App Integration & Database
+- Updated `NotesWorkspace`, `FlashcardsWorkspace` (plus card edit modal), `QuizzesWorkspace` (plus `identification`/`short_answer` support & source refs), `PlannerPage` (material task links), `DashboardPage` (uploaded materials & unread highlights), and `ProgressPage` / `progress-metrics.ts` (materials studied, topic mastery, quiz scores per document, revision suggestions).
+- Extended `src/types/study.ts`, `StudyRepository`, `guest-storage.ts`, `supabase-repo.ts` (including distraction alarm preference persistence), `migrate-guest.ts`, and `WorkspaceProvider`.
+
+### Tests
+- Added `src/__tests__/study-materials.test.ts` (8 tests) and `src/__tests__/materials-workspace.test.tsx` (1 test). Total suite: 73 tests across 15 files.
+
 ## [Enhancement] — 2026-11-27 (Persistent Monitoring & Floating Monitor)
 ### Persistent Webcam Monitoring Across Pages
 - Created `src/components/providers/monitoring-provider.tsx` — centralized React context that manages the webcam MediaStream, video elements, FocusVisionEngine, alarm notifications, and monitoring state. Placed in the app layout so it persists across page navigation.

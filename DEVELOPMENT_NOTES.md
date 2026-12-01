@@ -69,7 +69,15 @@ Instead of relying solely on the object detector, the system fuses multiple sign
 - Without the object detector confirming, the signal is treated as a soft indicator, not a definitive detection
 - Phone detection remains NOT 100% accurate — this is explicitly communicated to the user
 
-## Distraction Alarm System Architecture
+## Study Materials Upload & Local-First AI Architecture
+
+### Two-Tier Processing Model
+1. **Local Extraction & Structural Organizer (`src/lib/materials/`):** Works offline with **zero API keys**. Uses `pdfjs-dist` (local static worker `public/workers/pdf.worker.min.mjs`), `mammoth` (`.docx`), `jszip` (`.pptx`), and Markdown/TXT heading parsers to extract text with `Page N` / `Slide N` / `Section N` citations, then builds chapters, glossary definitions, formulas, exam topics, editable notes/flashcards/quizzes, study plans, and keyword-cited Document Q&A.
+2. **Optional Server-Side Gemini AI (`src/lib/ai/gemini-provider.ts` + `/api/materials/ai`):** Activated strictly on the server when `GEMINI_API_KEY` is added to `.env.local`. Never exposed to client components. Chunks large materials via `chunkDocumentSections()` and clearly badges responses as `Gemini AI` vs `Local`.
+
+### Legacy Format & OCR Note
+- Pure JS parsers support `.pdf` (text-based), `.docx`, `.pptx`, `.txt`, and `.md` up to 25 MB. Legacy binary `.doc`/`.ppt` and image-only/scanned PDFs (where selectable text is near zero) are rejected with clear explanatory guidance rather than generating empty/misleading notes.
+- Original files stay private in IndexedDB (Guest Mode) or the private `study-materials` Supabase Storage bucket (`auth.uid()` RLS + signed URLs).
 
 ## Distraction Alarm System Architecture
 
@@ -151,3 +159,11 @@ The following items require real camera testing and cannot be fully automated:
 - [ ] Recovery behavior (alarm clears when student refocuses)
 - [ ] Settings toggles work (alarm on/off, sound on/off, sensitivity low/medium/high)
 - [ ] False positive check (wave hands, hold book, wear glasses — should not trigger phone)
+
+## Maintaining Study Materials
+
+Keep `public/workers/pdf.worker.min.mjs` in sync with the installed legacy PDF.js worker when updating `pdfjs-dist`. The browser uses that worker for PDF extraction. ESLint excludes the vendored file.
+
+Cloud section replacement uses the authenticated `replace_study_material_sections` function in migration 0002. The parent row is locked during replacement and writes follow the caller’s row-level permissions. The local organizer keeps studied marks when the section text is preserved.
+
+For a browser smoke test, upload one document per supported format, reopen it after refresh, and check source references and original-file access. Generate and save each resource type, link a study plan to an exam, complete a quiz, and check Dashboard and Progress. Repeat in separate signed-in accounts to verify file isolation. Run the webcam through a focus session and app navigation with camera permission enabled.

@@ -28,6 +28,8 @@ import type {
   Quiz,
   QuizAttempt,
   QuizQuestion,
+  StudyMaterial,
+  StudyMaterialSection,
   StudyNote,
   StudySession,
   StudyTask,
@@ -92,6 +94,25 @@ interface WorkspaceContextValue {
   recordQuizAttempt: (
     input: Omit<QuizAttempt, "id" | "completedAt">,
   ) => Promise<QuizAttempt>;
+  createStudyMaterial: (
+    input: Omit<StudyMaterial, "id" | "createdAt" | "updatedAt">,
+  ) => Promise<StudyMaterial>;
+  updateStudyMaterial: (
+    id: string,
+    patch: Partial<StudyMaterial>,
+  ) => Promise<StudyMaterial>;
+  deleteStudyMaterial: (
+    id: string,
+    options?: { deleteDerivedResources?: boolean },
+  ) => Promise<void>;
+  replaceMaterialSections: (
+    materialId: string,
+    sections: Array<Omit<StudyMaterialSection, "id" | "materialId">>,
+  ) => Promise<StudyMaterialSection[]>;
+  updateMaterialSection: (
+    id: string,
+    patch: Partial<StudyMaterialSection>,
+  ) => Promise<StudyMaterialSection>;
 }
 
 const WorkspaceContext = React.createContext<WorkspaceContextValue | null>(null);
@@ -306,6 +327,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
               quizzes: prev.quizzes.map((q) =>
                 q.subjectId === id ? { ...q, subjectId: null } : q,
               ),
+              studyMaterials: prev.studyMaterials.map((m) =>
+                m.subjectId === id ? { ...m, subjectId: null } : m,
+              ),
             }
           : prev,
       );
@@ -485,6 +509,113 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           : prev,
       );
       return attempt;
+    },
+
+    async createStudyMaterial(input) {
+      const material = await repoRef.current.createStudyMaterial(input);
+      setWorkspace((prev) =>
+        prev
+          ? { ...prev, studyMaterials: [material, ...prev.studyMaterials] }
+          : prev,
+      );
+      return material;
+    },
+
+    async updateStudyMaterial(id, patch) {
+      const updated = await repoRef.current.updateStudyMaterial(id, patch);
+      setWorkspace((prev) =>
+        prev
+          ? {
+              ...prev,
+              studyMaterials: prev.studyMaterials.map((m) =>
+                m.id === id ? updated : m,
+              ),
+            }
+          : prev,
+      );
+      return updated;
+    },
+
+    async deleteStudyMaterial(id, options) {
+      await repoRef.current.deleteStudyMaterial(id, options);
+      const removeDerived = options?.deleteDerivedResources ?? false;
+      setWorkspace((prev) => {
+        if (!prev) return prev;
+        const removedQuizIds = new Set(
+          removeDerived
+            ? prev.quizzes.filter((q) => q.sourceMaterialId === id).map((q) => q.id)
+            : [],
+        );
+        return {
+          ...prev,
+          studyMaterials: prev.studyMaterials.filter((m) => m.id !== id),
+          studyMaterialSections: prev.studyMaterialSections.filter(
+            (s) => s.materialId !== id,
+          ),
+          notes: removeDerived
+            ? prev.notes.filter((n) => n.sourceMaterialId !== id)
+            : prev.notes.map((n) =>
+                n.sourceMaterialId === id ? { ...n, sourceMaterialId: null } : n,
+              ),
+          flashcards: removeDerived
+            ? prev.flashcards.filter((f) => f.sourceMaterialId !== id)
+            : prev.flashcards.map((f) =>
+                f.sourceMaterialId === id ? { ...f, sourceMaterialId: null } : f,
+              ),
+          quizzes: removeDerived
+            ? prev.quizzes.filter((q) => q.sourceMaterialId !== id)
+            : prev.quizzes.map((q) =>
+                q.sourceMaterialId === id ? { ...q, sourceMaterialId: null } : q,
+              ),
+          quizQuestions: removeDerived
+            ? prev.quizQuestions.filter((q) => !removedQuizIds.has(q.quizId))
+            : prev.quizQuestions,
+          quizAttempts: removeDerived
+            ? prev.quizAttempts.filter((a) => !removedQuizIds.has(a.quizId))
+            : prev.quizAttempts,
+          tasks: removeDerived
+            ? prev.tasks.filter((t) => t.sourceMaterialId !== id)
+            : prev.tasks.map((t) =>
+                t.sourceMaterialId === id ? { ...t, sourceMaterialId: null } : t,
+              ),
+        };
+      });
+    },
+
+    async replaceMaterialSections(materialId, sectionsInput) {
+      const created = await repoRef.current.replaceMaterialSections(
+        materialId,
+        sectionsInput,
+      );
+      setWorkspace((prev) =>
+        prev
+          ? {
+              ...prev,
+              studyMaterialSections: [
+                ...prev.studyMaterialSections.filter(
+                  (s) => s.materialId !== materialId,
+                ),
+                ...created,
+              ],
+            }
+          : prev,
+      );
+      return created;
+    },
+
+    async updateMaterialSection(id, patch) {
+      const updated = await repoRef.current.updateMaterialSection(id, patch);
+      setWorkspace((prev) =>
+        prev
+          ? {
+              ...prev,
+              studyMaterialSections: prev.studyMaterialSections.map((s) =>
+                s.id === id ? updated : s,
+              ),
+            }
+          : prev,
+      );
+      return updated;
     },
   };
 

@@ -23,6 +23,13 @@ export interface AchievementItem {
   progressText: string;
 }
 
+export interface MaterialQuizStat {
+  materialId: string;
+  title: string;
+  attemptsCount: number;
+  averagePercentage: number | null;
+}
+
 export interface ProgressMetrics {
   totalFocusMinutes: number;
   todayFocusMinutes: number;
@@ -39,6 +46,12 @@ export interface ProgressMetrics {
   quizAveragePercentage: number | null;
   quizBestPercentage: number | null;
   achievements: AchievementItem[];
+  materialsCount: number;
+  materialsStudiedCount: number;
+  topicsStudiedCount: number;
+  totalTopicsCount: number;
+  materialQuizStats: MaterialQuizStat[];
+  topicsNeedingRevision: string[];
 }
 
 function addDays(date: Date, deltaDays: number): Date {
@@ -252,6 +265,54 @@ export function computeProgressMetrics(
     },
   ];
 
+  const materials = snapshot.studyMaterials ?? [];
+  const sections = snapshot.studyMaterialSections ?? [];
+  const topicsStudiedCount = sections.filter((s) => s.studied).length;
+  const totalTopicsCount = sections.length;
+
+  const studiedMaterialIds = new Set<string>(
+    sections.filter((s) => s.studied).map((s) => s.materialId),
+  );
+  for (const mat of materials) {
+    if (mat.lastStudiedAt) studiedMaterialIds.add(mat.id);
+  }
+
+  const materialQuizStats: MaterialQuizStat[] = materials.map((mat) => {
+    const linkedQuizIds = new Set(
+      snapshot.quizzes
+        .filter((q) => q.sourceMaterialId === mat.id)
+        .map((q) => q.id),
+    );
+    const linkedAttempts = snapshot.quizAttempts.filter(
+      (a) => linkedQuizIds.has(a.quizId) && a.totalQuestions > 0,
+    );
+    const avg =
+      linkedAttempts.length > 0
+        ? Math.round(
+            linkedAttempts.reduce(
+              (sum, a) => sum + (a.score / a.totalQuestions) * 100,
+              0,
+            ) / linkedAttempts.length,
+          )
+        : null;
+    return {
+      materialId: mat.id,
+      title: mat.title,
+      attemptsCount: linkedAttempts.length,
+      averagePercentage: avg,
+    };
+  });
+
+  const lowRecallTopics = snapshot.flashcards
+    .filter((f) => f.timesReviewed > 0 && f.correctCount / f.timesReviewed < 0.7)
+    .map((f) => f.topic);
+  const unstudiedExamTopics = sections
+    .filter((s) => s.isExamRelevant && !s.studied)
+    .map((s) => `${s.title} (${s.sourceRef})`);
+  const topicsNeedingRevision = Array.from(
+    new Set([...lowRecallTopics, ...unstudiedExamTopics]),
+  ).slice(0, 6);
+
   return {
     totalFocusMinutes,
     todayFocusMinutes,
@@ -268,5 +329,11 @@ export function computeProgressMetrics(
     quizAveragePercentage,
     quizBestPercentage,
     achievements,
+    materialsCount: materials.length,
+    materialsStudiedCount: studiedMaterialIds.size,
+    topicsStudiedCount,
+    totalTopicsCount,
+    materialQuizStats,
+    topicsNeedingRevision,
   };
 }
