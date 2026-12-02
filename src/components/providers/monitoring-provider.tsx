@@ -40,6 +40,8 @@ interface MonitoringContextValue {
   mirrored: boolean;
   /** Whether AI analysis is paused (camera stays on) */
   aiPaused: boolean;
+  showFloatingPreview: boolean;
+  setShowFloatingPreview: (show: boolean) => void;
   /** Latest telemetry snapshot from the ML engine */
   telemetry: MLTelemetrySnapshot;
   /** Start camera monitoring */
@@ -58,9 +60,9 @@ interface MonitoringContextValue {
   refreshDevices: () => void;
   /**
    * Attach a video element to show the live preview.
-   * Call with null to detach. Only one element is attached at a time.
+   * Use as a callback ref so React detaches only the preview being removed.
    */
-  attachVideoElement: (el: HTMLVideoElement | null) => void;
+  attachVideoElement: React.RefCallback<HTMLVideoElement>;
   /** The hidden video element used for ML inference (always mounted) */
   hiddenVideoRef: React.RefObject<HTMLVideoElement | null>;
 }
@@ -68,6 +70,18 @@ interface MonitoringContextValue {
 const MonitoringContext = React.createContext<MonitoringContextValue | null>(
   null,
 );
+
+function attachStreamToVideo(
+  video: HTMLVideoElement | null,
+  stream: MediaStream | null,
+) {
+  if (!video) return;
+  if (video.srcObject === stream) return;
+  video.srcObject = stream;
+  if (stream) {
+    void video.play().catch(() => {});
+  }
+}
 
 export function MonitoringProvider({
   children,
@@ -91,6 +105,7 @@ export function MonitoringProvider({
   const [selectedDeviceId, setSelectedDeviceId] = React.useState("");
   const [mirrored, setMirrored] = React.useState(true);
   const [aiPaused, setAiPaused] = React.useState(false);
+  const [showFloatingPreview, setShowFloatingPreview] = React.useState(true);
   const [telemetry, setTelemetry] = React.useState<MLTelemetrySnapshot>(() =>
     createIdleTelemetrySnapshot(),
   );
@@ -173,19 +188,6 @@ export function MonitoringProvider({
         setSelectedDeviceId((prev) => prev || cams[0]?.deviceId || "");
       })
       .catch(() => {});
-  }
-
-  // ---- Helper: attach stream to a video element ----
-  function attachStreamToVideo(
-    video: HTMLVideoElement | null,
-    stream: MediaStream | null,
-  ) {
-    if (!video) return;
-    if (video.srcObject === stream) return;
-    video.srcObject = stream;
-    if (stream) {
-      void video.play().catch(() => {});
-    }
   }
 
   // ---- Start monitoring ----
@@ -330,14 +332,15 @@ export function MonitoringProvider({
   }
 
   // ---- Attach/detach preview video element ----
-  function attachVideoElement(el: HTMLVideoElement | null) {
-    previewVideoRef.current = el;
-    if (el && streamRef.current) {
-      attachStreamToVideo(el, streamRef.current);
-    } else if (el) {
-      el.srcObject = null;
-    }
-  }
+  const attachVideoElement = React.useCallback((element: HTMLVideoElement | null) => {
+    if (!element) return;
+    previewVideoRef.current = element;
+    attachStreamToVideo(element, streamRef.current);
+    return () => {
+      element.srcObject = null;
+      if (previewVideoRef.current === element) previewVideoRef.current = null;
+    };
+  }, []);
 
   // ---- Initial device enumeration ----
   React.useEffect(() => {
@@ -372,6 +375,8 @@ export function MonitoringProvider({
     selectedDeviceId,
     mirrored,
     aiPaused,
+    showFloatingPreview,
+    setShowFloatingPreview,
     telemetry,
     startMonitoring,
     stopMonitoring,

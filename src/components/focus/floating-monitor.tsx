@@ -4,12 +4,11 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
-  Camera,
   ChevronDown,
   ChevronUp,
   Eye,
   EyeOff,
-  Maximize2,
+  GripVertical,
   Minimize2,
   Pause,
   Play,
@@ -66,29 +65,64 @@ export function FloatingMonitor() {
     togglePause,
     stopMonitoring,
     attachVideoElement,
+    showFloatingPreview,
+    setShowFloatingPreview,
   } = useMonitoring();
 
-  const [minimized, setMinimized] = React.useState(false);
   const [showDetails, setShowDetails] = React.useState(false);
-  const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const widgetRef = React.useRef<HTMLDivElement>(null);
+  const dragOffset = React.useRef<{ x: number; y: number } | null>(null);
+  const [position, setPosition] = React.useState<{ x: number; y: number } | null>(null);
 
-  // Should this widget show at all?
   const shouldShow =
+    showFloatingPreview &&
     (status === "active" || status === "paused") &&
     FLOAT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
-  // Attach/detach preview video element
+  const clampPosition = React.useCallback((point: { x: number; y: number }) => {
+    const widget = widgetRef.current;
+    if (!widget) return point;
+    const x = Math.max(8, Math.min(point.x, window.innerWidth - widget.offsetWidth - 8));
+    const y = Math.max(8, Math.min(point.y, window.innerHeight - widget.offsetHeight - 8));
+    return x === point.x && y === point.y ? point : { x, y };
+  }, []);
+
   React.useEffect(() => {
-    if (shouldShow && !minimized && videoRef.current) {
-      attachVideoElement(videoRef.current);
-    }
+    const widget = widgetRef.current;
+    if (!shouldShow || !widget) return;
+    const keepInView = () => setPosition((point) => point && clampPosition(point));
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(keepInView);
+    observer?.observe(widget);
+    window.addEventListener("resize", keepInView);
     return () => {
-      // Don't detach if we're just re-rendering
-      if (!shouldShow || minimized) {
-        attachVideoElement(null);
-      }
+      observer?.disconnect();
+      window.removeEventListener("resize", keepInView);
+      dragOffset.current = null;
     };
-  }, [shouldShow, minimized, attachVideoElement]);
+  }, [shouldShow, clampPosition]);
+
+  function startDragging(event: React.PointerEvent<HTMLButtonElement>) {
+    const bounds = widgetRef.current?.getBoundingClientRect();
+    if (!bounds || event.button !== 0 || !event.isPrimary) return;
+    dragOffset.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function drag(event: React.PointerEvent<HTMLButtonElement>) {
+    const offset = dragOffset.current;
+    if (!offset || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    setPosition(clampPosition({ x: event.clientX - offset.x, y: event.clientY - offset.y }));
+  }
+
+  function moveWithKeyboard(event: React.KeyboardEvent<HTMLButtonElement>) {
+    const horizontal = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+    const vertical = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+    if (!horizontal && !vertical) return;
+    const bounds = widgetRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+    event.preventDefault();
+    setPosition(clampPosition({ x: bounds.left + horizontal * 24, y: bounds.top + vertical * 24 }));
+  }
 
   if (!shouldShow) return null;
 
@@ -144,42 +178,29 @@ export function FloatingMonitor() {
         ? "ring-2 ring-amber-500/50"
         : "";
 
-  if (minimized) {
-    return (
-      <div className="fixed bottom-4 right-4 z-50" data-floating-monitor>
-        <button
-          type="button"
-          onClick={() => setMinimized(false)}
-          className={`flex items-center gap-2 rounded-full bg-card border border-border px-3 py-2 shadow-lg backdrop-blur-md hover:bg-muted/80 transition-all cursor-pointer ${alarmBorderClass}`}
-        >
-          <span
-            className={`h-2 w-2 rounded-full ${statusDotColor(status)} ${
-              status === "active" ? "animate-pulse" : ""
-            }`}
-          />
-          <Camera className="h-3.5 w-3.5 text-primary" />
-          <span className="text-xs font-medium">
-            {status === "paused" ? "Paused" : "Monitoring"}
-          </span>
-          {distractionCount > 0 && (
-            <Badge variant="warning" className="text-[10px] px-1.5 py-0">
-              {distractionCount}
-            </Badge>
-          )}
-          <Maximize2 className="h-3 w-3 text-muted-foreground" />
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div
+      ref={widgetRef}
       data-floating-monitor
-      className={`fixed bottom-4 right-4 z-50 w-72 rounded-2xl bg-card border border-border shadow-2xl backdrop-blur-md overflow-hidden transition-all ${alarmBorderClass}`}
+      style={position ? { left: position.x, top: position.y } : undefined}
+      className={`fixed z-40 w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-border bg-card shadow-2xl ${position ? "" : "bottom-4 right-4"} ${alarmBorderClass}`}
     >
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-muted/30">
         <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 touch-none cursor-grab active:cursor-grabbing"
+            aria-label="Move floating camera with arrow keys"
+            title="Drag to move, or use arrow keys"
+            onPointerDown={startDragging}
+            onPointerMove={drag}
+            onLostPointerCapture={() => { dragOffset.current = null; }}
+            onKeyDown={moveWithKeyboard}
+          >
+            <GripVertical className="h-4 w-4" aria-hidden="true" />
+          </Button>
           <span
             className={`h-2 w-2 rounded-full ${statusDotColor(status)} ${
               status === "active" ? "animate-pulse" : ""
@@ -198,8 +219,9 @@ export function FloatingMonitor() {
             variant="ghost"
             size="icon"
             className="h-6 w-6"
-            onClick={() => setMinimized(true)}
-            title="Minimize"
+            onClick={() => setShowFloatingPreview(false)}
+            aria-label="Hide camera preview, keep alerts"
+            title="Notifications only"
           >
             <Minimize2 className="h-3 w-3" />
           </Button>
@@ -218,7 +240,7 @@ export function FloatingMonitor() {
       {/* Video Preview */}
       <div className="relative aspect-video bg-black">
         <video
-          ref={videoRef}
+          ref={attachVideoElement}
           muted
           playsInline
           className={`h-full w-full object-cover ${mirrored ? "-scale-x-100" : ""}`}

@@ -49,6 +49,8 @@ export function FocusMonitoringPanel() {
     aiPaused,
     telemetry,
     toggleAiPause,
+    showFloatingPreview,
+    setShowFloatingPreview,
   } = useMonitoring();
 
   const [showLimitations, setShowLimitations] = React.useState(false);
@@ -70,6 +72,17 @@ export function FocusMonitoringPanel() {
 
   return (
     <WebcamPanel>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={showFloatingPreview}
+          onChange={(event) => setShowFloatingPreview(event.target.checked)}
+        />
+        Show floating camera outside Focus Room
+      </label>
+      <p className="text-xs text-muted-foreground">
+        Turn off the floating camera to keep monitoring with alerts only.
+      </p>
       {/* Live AI Indicators Section */}
       <div className="space-y-3 border-t border-border pt-3">
         <div className="flex items-center justify-between gap-2">

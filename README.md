@@ -49,7 +49,7 @@ Many students jump between separate apps for to-do lists, countdown timers, lect
 - **Focus Room & Floating Monitor:**
   - Customizable Pomodoro timer (Focus, Short Break, Long Break) linked to a subject and task, with sound chimes and optional browser notifications.
   - Optional on-device webcam monitoring that estimates face presence, blink/eye closure cues, head direction, hand activity, and smartphone presence, with a configurable distraction alert chime.
-  - When you navigate from Focus Room to Dashboard, My Learning, Planner, or Progress while the camera is active, a compact **Floating Monitor** appears in the bottom-right corner with quick pause, minimize, and stop buttons.
+  - When you navigate from Focus Room to Dashboard, My Learning, Planner, or Progress while the camera is active, a compact **Floating Monitor** appears in the bottom-right corner with quick pause and stop buttons. Drag its grip to move it, or choose **Notifications only** to hide the preview while keeping monitoring active. To show it again, turn on **Show floating camera outside Focus Room** in Focus Room.
 - **My Learning (Materials, Notes, Flashcards, Quizzes):**
   - **Study Materials:** Upload `.pdf`, `.docx`, `.pptx`, `.txt`, and `.md` files (up to 25 MB each). Aqedivo extracts the text while keeping page or slide numbers, organizes sections locally, lets you view or download the original file, and creates editable drafts for notes (8 styles), flashcards, practice quizzes, study tasks, simplified explanations, and document Q&A. Optional Google Gemini support is available when signed in and configured on the server.
   - **Notes:** Create, edit, search, pin, and tag study notes linked to subjects or uploaded materials.

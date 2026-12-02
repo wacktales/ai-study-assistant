@@ -43,18 +43,6 @@ export function WebcamPanel({ children }: WebcamPanelProps) {
     attachVideoElement,
   } = useMonitoring();
 
-  const videoRef = React.useRef<HTMLVideoElement | null>(null);
-
-  // Attach the preview video element when mounted, detach when unmounted
-  React.useEffect(() => {
-    if (videoRef.current) {
-      attachVideoElement(videoRef.current);
-    }
-    return () => {
-      attachVideoElement(null);
-    };
-  }, [attachVideoElement]);
-
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -86,7 +74,7 @@ export function WebcamPanel({ children }: WebcamPanelProps) {
       <CardContent className="space-y-3">
         <div className="relative aspect-video overflow-hidden rounded-xl border border-border bg-muted/40 flex items-center justify-center">
           <video
-            ref={videoRef}
+            ref={attachVideoElement}
             muted
             playsInline
             aria-label="Local webcam preview"
