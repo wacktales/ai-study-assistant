@@ -18,7 +18,7 @@ interface ConfirmedDistractions {
   phone: boolean;
 }
 
-const EPISODE_REARM_MS = 1000;
+const ALARM_COOLDOWN_MS = 8000;
 
 /** Full state of the distraction alarm system */
 export interface DistractionAlarmState {
@@ -28,9 +28,8 @@ export interface DistractionAlarmState {
   events: Array<{ timestampMs: number; weight: number; signal: string }>;
   /** Accumulated score within the current window */
   score: number;
-  /** When the last audible alarm was played (for cooldown) */
+  /** When the last alarm was triggered (including muted alerts) */
   lastAlarmPlayedMs: number | null;
-  lastConfirmedAt: Record<keyof ConfirmedDistractions, number | null>;
   /** Whether an alarm was triggered this tick (for one-shot actions) */
   alarmTriggeredThisTick: boolean;
   /** Whether level changed this tick */
@@ -46,7 +45,6 @@ interface SensitivityConfig {
   windowMs: number;
   warningThreshold: number;
   alarmThreshold: number;
-  cooldownMs: number;
 }
 
 const SENSITIVITY_CONFIGS: Record<DistractionAlarmSensitivity, SensitivityConfig> = {
@@ -54,19 +52,16 @@ const SENSITIVITY_CONFIGS: Record<DistractionAlarmSensitivity, SensitivityConfig
     windowMs: 90_000,       // 90s sliding window
     warningThreshold: 7,
     alarmThreshold: 12,
-    cooldownMs: 45_000,     // 45s between alarms
   },
   medium: {
     windowMs: 60_000,       // 60s sliding window
     warningThreshold: 5,
     alarmThreshold: 8,
-    cooldownMs: 30_000,     // 30s between alarms
   },
   high: {
     windowMs: 45_000,       // 45s sliding window
     warningThreshold: 3,
     alarmThreshold: 6,
-    cooldownMs: 20_000,     // 20s between alarms
   },
 };
 
@@ -85,7 +80,6 @@ export function createAlarmState(): DistractionAlarmState {
     events: [],
     score: 0,
     lastAlarmPlayedMs: null,
-    lastConfirmedAt: { lookingAway: null, phone: null },
     alarmTriggeredThisTick: false,
     levelChangedThisTick: false,
     previousLevel: "none",
@@ -123,21 +117,9 @@ export function updateAlarmState(
   const config = SENSITIVITY_CONFIGS[sensitivity];
 
   const newEvents = [...prev.events];
-  const lastConfirmedAt = { ...prev.lastConfirmedAt };
   const signals = new Set<string>([status]);
-  let newEpisode = false;
-  for (const [key, signal] of [
-    ["lookingAway", "looking_away_possible"],
-    ["phone", "phone_present_possible"],
-  ] as const) {
-    if (!confirmed?.[key]) continue;
-    signals.add(signal);
-    const lastSeen = lastConfirmedAt[key];
-    if (lastSeen === null || nowMs - lastSeen >= EPISODE_REARM_MS) {
-      newEpisode = true;
-    }
-    lastConfirmedAt[key] = nowMs;
-  }
+  if (confirmed?.lookingAway) signals.add("looking_away_possible");
+  if (confirmed?.phone) signals.add("phone_present_possible");
 
   let hasCurrentSignal = prolongedEyeClosure;
   for (const signal of signals) {
@@ -194,7 +176,7 @@ export function updateAlarmState(
 
   // Determine alarm level
   let level: AlarmLevel = "none";
-  if (confirmed?.lookingAway || confirmed?.phone || score >= config.alarmThreshold) {
+  if (confirmed?.lookingAway || confirmed?.phone || prolongedEyeClosure || score >= config.alarmThreshold) {
     level = "alarm";
   } else if (score >= config.warningThreshold) {
     level = "warning";
@@ -203,10 +185,10 @@ export function updateAlarmState(
   // Check cooldown for alarm triggering
   const cooldownExpired =
     prev.lastAlarmPlayedMs === null ||
-    nowMs - prev.lastAlarmPlayedMs >= config.cooldownMs;
+    nowMs - prev.lastAlarmPlayedMs >= ALARM_COOLDOWN_MS;
 
   const alarmTriggeredThisTick =
-    level === "alarm" && (newEpisode || (cooldownExpired && hasCurrentSignal));
+    level === "alarm" && cooldownExpired && hasCurrentSignal;
 
   const levelChangedThisTick = level !== prev.level;
 
@@ -215,7 +197,6 @@ export function updateAlarmState(
     events: activeEvents,
     score,
     lastAlarmPlayedMs: alarmTriggeredThisTick ? nowMs : prev.lastAlarmPlayedMs,
-    lastConfirmedAt,
     alarmTriggeredThisTick,
     levelChangedThisTick,
     previousLevel: prev.level,

@@ -72,7 +72,7 @@ describe("Distraction Alarm System", () => {
 
     // Send focused to drop below threshold, then re-trigger quickly
     state = updateAlarmState(state, "focused_likely", false, 2000, "medium", true);
-    // Re-build to alarm within cooldown period (30s for medium)
+    // Re-build to alarm within the eight-second cooldown
     state = feedStatus(state, "phone_present_possible", 4, 150, 3000);
     expect(state.level).toBe("alarm");
     // Should NOT trigger again because cooldown hasn't expired
@@ -85,7 +85,7 @@ describe("Distraction Alarm System", () => {
     state = feedStatus(state, "phone_present_possible", 4, 150, 1000);
     expect(state.alarmTriggeredThisTick).toBe(true);
 
-    // Wait past cooldown (30s for medium) AND past window (60s) so old events clear
+    // Wait past cooldown (8s) AND past window (60s) so old events clear
     const afterCooldownAndWindow = 1000 + 61_000;
     // Drop to focused first
     state = updateAlarmState(state, "focused_likely", false, afterCooldownAndWindow, "medium", true);
@@ -99,7 +99,7 @@ describe("Distraction Alarm System", () => {
 
   test("sounds again after cooldown when distraction persists or returns", () => {
     const alarm = feedStatus(createAlarmState(), "phone_present_possible", 4, 150, 1000);
-    const afterCooldown = 31_450;
+    const afterCooldown = 9450;
     const focused = updateAlarmState(alarm, "focused_likely", false, afterCooldown, "medium", true);
     expect(focused.level).toBe("alarm");
     expect(focused.alarmTriggeredThisTick).toBe(false);
@@ -108,26 +108,32 @@ describe("Distraction Alarm System", () => {
     expect(distracted.alarmTriggeredThisTick).toBe(true);
   });
 
-  test("alerts immediately for each confirmed signal and re-arms after a clear interval", () => {
-    const first = updateAlarmState(
-      createAlarmState(), "phone_present_possible", false, 2000, "medium", true,
-      { lookingAway: true, phone: true },
-    );
-    expect(first.alarmTriggeredThisTick).toBe(true);
-    expect(first.contributors).toMatchObject({ lookingAway: 1, phone: 1 });
+  test.each(["low", "medium", "high"] as const)(
+    "shares an eight-second cooldown across confirmed distractions at %s sensitivity",
+    (sensitivity) => {
+      const lookingAway = updateAlarmState(
+        createAlarmState(), "looking_away_possible", false, 2000, sensitivity, true,
+        { lookingAway: true, phone: false },
+      );
+      expect(lookingAway.alarmTriggeredThisTick).toBe(true);
 
-    const ongoing = updateAlarmState(
-      first, "looking_away_possible", false, 2250, "medium", true,
-      { lookingAway: true, phone: false },
-    );
-    expect(ongoing.alarmTriggeredThisTick).toBe(false);
+      const phone = updateAlarmState(
+        lookingAway, "phone_present_possible", false, 9999, sensitivity, true,
+        { lookingAway: false, phone: true },
+      );
+      expect(phone.alarmTriggeredThisTick).toBe(false);
 
-    const phoneReturns = updateAlarmState(
-      ongoing, "phone_present_possible", false, 3150, "medium", true,
-      { lookingAway: true, phone: true },
-    );
-    expect(phoneReturns.alarmTriggeredThisTick).toBe(true);
-  });
+      const eyeClosure = updateAlarmState(
+        phone, "focused_likely", true, 10_000, sensitivity, true,
+      );
+      expect(eyeClosure.alarmTriggeredThisTick).toBe(true);
+
+      const sustainedEyeClosure = updateAlarmState(
+        eyeClosure, "focused_likely", true, 18_000, sensitivity, true,
+      );
+      expect(sustainedEyeClosure.alarmTriggeredThisTick).toBe(true);
+    },
+  );
 
   test("auto-resets when focused_likely events dominate (events expire from window)", () => {
     let state = createAlarmState();
