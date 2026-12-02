@@ -1,31 +1,62 @@
-/** Plays a gentle Web Audio chime without external audio files. */
-export function playCompletionChime(): void {
-  if (typeof window === "undefined") return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
+let completionAudioContext: AudioContext | undefined;
 
-    const ctx = new AudioCtx();
-    const notes = [523.25, 659.25, 783.99]; // C5 -> E5 -> G5
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      const startTime = ctx.currentTime + idx * 0.14;
-      gain.gain.setValueAtTime(0.001, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.12, startTime + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(startTime);
-      osc.stop(startTime + 0.36);
-    });
+function getCompletionAudioContext() {
+  if (typeof window === "undefined") return;
+  const AudioContextClass =
+    window.AudioContext ||
+    (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (AudioContextClass && (!completionAudioContext || completionAudioContext.state === "closed")) {
+    completionAudioContext = new AudioContextClass();
+  }
+  return completionAudioContext;
+}
+
+/** Unlock the shared audio context from the timer's Start or Resume button. */
+export function prepareCompletionAudio(): void {
+  try {
+    const context = getCompletionAudioContext();
+    if (context && context.state !== "running") {
+      void context.resume().catch(() => undefined);
+    }
   } catch {
-    // Audio playback can be blocked before user interaction; fail silently.
+    // The browser may restrict Web Audio.
+  }
+}
+
+/** Play an ascending melody on the same audio context for every session. */
+export async function playCompletionChime(): Promise<void> {
+  try {
+    const context = getCompletionAudioContext();
+    if (!context) return;
+    if (context.state !== "running") await context.resume();
+
+    const start = context.currentTime;
+    const melody = [
+      { frequency: 523.25, delay: 0, length: 0.14 },
+      { frequency: 659.25, delay: 0.14, length: 0.14 },
+      { frequency: 783.99, delay: 0.28, length: 0.17 },
+      { frequency: 1046.5, delay: 0.48, length: 0.38 },
+    ];
+    for (const { frequency, delay, length } of melody) {
+      const oscillator = context.createOscillator();
+      const envelope = context.createGain();
+      const onset = start + delay;
+      oscillator.type = "triangle";
+      oscillator.frequency.value = frequency;
+      envelope.gain.setValueAtTime(0.001, onset);
+      envelope.gain.exponentialRampToValueAtTime(0.30, onset + 0.025);
+      envelope.gain.exponentialRampToValueAtTime(0.001, onset + length);
+      oscillator.connect(envelope);
+      envelope.connect(context.destination);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        envelope.disconnect();
+      };
+      oscillator.start(onset);
+      oscillator.stop(onset + length);
+    }
+  } catch {
+    // A browser policy or audio device may prevent playback.
   }
 }
 

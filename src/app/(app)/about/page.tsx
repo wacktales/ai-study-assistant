@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+export const metadata: Metadata = {
+  title: "About Aqedivo",
+};
+
+export default function AboutPage() {
+  return (
+    <div className="max-w-2xl space-y-6">
+      <div className="space-y-1">
+        <h2 className="text-lg font-bold tracking-tight">About &amp; Credits</h2>
+        <p className="text-sm text-muted-foreground">
+          Aqedivo is an AI study assistant for organizing coursework, planning study sessions,
+          and practicing with your own materials.
+        </p>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>AI and technology credits</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="space-y-4 text-sm">
+            <div>
+              <dt className="font-semibold">Google Gemini</dt>
+              <dd className="text-muted-foreground">
+                Optional AI for organizing documents and generating study resources.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold">Google MediaPipe</dt>
+              <dd className="text-muted-foreground">
+                Powers optional on-device webcam focus monitoring.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold">Aqedivo Local Organizer</dt>
+              <dd className="text-muted-foreground">
+                Organizes documents and generates practice materials in your browser by default.
+              </dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

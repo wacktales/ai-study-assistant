@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import {
   CheckCircle2,
   Clock,
@@ -20,7 +19,9 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Select } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
+import { Dialog } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/toast";
 import { Progress } from "@/components/ui/progress";
 import { FocusMonitoringPanel } from "@/components/focus/focus-monitoring-panel";
 import { useTimer } from "@/components/providers/timer-provider";
@@ -35,8 +36,17 @@ const SESSION_LABELS: Record<SessionType, string> = {
   long_break: "Long Break",
 };
 
+const TIMER_FIELDS = [
+  { name: "focusMinutes", label: "Focus (minutes)", fallback: 25, max: 180 },
+  { name: "shortBreakMinutes", label: "Short break (minutes)", fallback: 5, max: 60 },
+  { name: "longBreakMinutes", label: "Long break (minutes)", fallback: 15, max: 90 },
+] as const;
+
 export default function FocusRoomPage() {
-  const { workspace } = useWorkspace();
+  const { workspace, loading, updatePreferences } = useWorkspace();
+  const { showToast } = useToast();
+  const [durationDialogOpen, setDurationDialogOpen] = React.useState(false);
+  const [savingDurations, setSavingDurations] = React.useState(false);
   const {
     state,
     displaySeconds,
@@ -62,6 +72,25 @@ export default function FocusRoomPage() {
 
   const elapsedSeconds = Math.max(0, plannedSeconds - displaySeconds);
 
+  async function saveDurations(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const durations = new FormData(event.currentTarget);
+    setSavingDurations(true);
+    try {
+      await updatePreferences({
+        focusMinutes: Number(durations.get("focusMinutes")),
+        shortBreakMinutes: Number(durations.get("shortBreakMinutes")),
+        longBreakMinutes: Number(durations.get("longBreakMinutes")),
+      });
+      setDurationDialogOpen(false);
+      showToast({ title: "Timer durations saved", type: "success" });
+    } catch {
+      showToast({ title: "Could not save timer durations", type: "error" });
+    } finally {
+      setSavingDurations(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -77,14 +106,55 @@ export default function FocusRoomPage() {
             {workspace?.preferences.focusMinutes ?? 25}m Focus ·{" "}
             {workspace?.preferences.shortBreakMinutes ?? 5}m Break
           </Badge>
-          <Link href="/settings">
-            <Button variant="outline" size="sm">
-              <Settings className="h-3.5 w-3.5" />
-              Configure
-            </Button>
-          </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loading || !workspace}
+            onClick={() => setDurationDialogOpen(true)}
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Edit durations
+          </Button>
         </div>
       </div>
+
+      <Dialog
+        title="Pomodoro durations"
+        description="Changes apply to the next timer you start. A running or paused timer keeps its current duration."
+        open={durationDialogOpen}
+        onOpenChange={(open) => {
+          if (!savingDurations) setDurationDialogOpen(open);
+        }}
+      >
+        <form onSubmit={saveDurations} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {TIMER_FIELDS.map(({ name, label, fallback, max }) => (
+              <div key={name} className="space-y-1">
+                <label htmlFor={name} className="text-xs font-medium">{label}</label>
+                <Input
+                  id={name}
+                  name={name}
+                  type="number"
+                  min={1}
+                  max={max}
+                  step={1}
+                  required
+                  defaultValue={workspace?.preferences[name] ?? fallback}
+                  disabled={savingDurations}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" disabled={savingDurations} onClick={() => setDurationDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={savingDurations}>
+              {savingDurations ? "Saving..." : "Save durations"}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Main Pomodoro Timer */}

@@ -13,6 +13,7 @@ import {
 } from "@/lib/timer/pomodoro";
 import {
   playCompletionChime,
+  prepareCompletionAudio,
   sendBrowserNotification,
 } from "@/lib/timer/notifications";
 import { useWorkspace } from "@/components/providers/workspace-provider";
@@ -127,7 +128,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
       const currentPrefs = prefsRef.current;
       if (currentPrefs.soundNotifications) {
-        playCompletionChime();
+        void playCompletionChime();
       }
 
       const nextType = getNextSessionType(
@@ -198,6 +199,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     plannedSeconds,
 
     start() {
+      prepareCompletionAudio();
       setState((prev) => {
         const synced =
           prev.status === "idle"

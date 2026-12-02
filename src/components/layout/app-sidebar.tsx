@@ -11,6 +11,7 @@ import {
   GraduationCap,
   HelpCircle,
   Home,
+  Info,
   Layers,
   Moon,
   PanelLeftClose,
@@ -23,6 +24,7 @@ import { useTheme } from "next-themes";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { useIsClient } from "@/lib/hooks/use-is-client";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 
@@ -32,6 +34,7 @@ export const NAV_ITEMS = [
   { href: "/learning", label: "My Learning", icon: BookOpen },
   { href: "/planner", label: "Planner", icon: CalendarDays },
   { href: "/progress", label: "Progress", icon: BarChart3 },
+  { href: "/about", label: "About & Credits", icon: Info },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -50,9 +53,25 @@ interface AppSidebarProps {
 
 export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
   const pathname = usePathname();
-  const { resolvedTheme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const mounted = useIsClient();
-  const { workspace } = useWorkspace();
+  const { workspace, loading, updatePreferences } = useWorkspace();
+  const { showToast } = useToast();
+  const [savingTheme, setSavingTheme] = React.useState(false);
+
+  async function toggleTheme() {
+    const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
+    setSavingTheme(true);
+    setTheme(nextTheme);
+    try {
+      await updatePreferences({ theme: nextTheme });
+    } catch {
+      setTheme(theme ?? "system");
+      showToast({ title: "Could not save theme", type: "error" });
+    } finally {
+      setSavingTheme(false);
+    }
+  }
 
   const initials = (workspace?.profile.fullName ?? "Student")
     .split(" ")
@@ -203,7 +222,8 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
             collapsed ? "mx-auto" : "justify-start",
           )}
           aria-label="Toggle color theme"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+          disabled={!mounted || loading || !workspace || savingTheme}
+          onClick={() => void toggleTheme()}
         >
           {mounted && resolvedTheme === "dark" ? (
             <Sun className="h-4 w-4 shrink-0" />

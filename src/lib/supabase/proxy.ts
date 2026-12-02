@@ -8,6 +8,7 @@ const PROTECTED_PREFIXES = [
   "/learning",
   "/planner",
   "/progress",
+  "/about",
   "/settings",
 ];
 
