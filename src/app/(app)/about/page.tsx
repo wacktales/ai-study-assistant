@@ -17,6 +17,32 @@ export default function AboutPage() {
       </div>
       <Card>
         <CardHeader>
+          <CardTitle>Why we built Aqedivo</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-muted-foreground">
+          <p>
+            We built Aqedivo to help students spend less time switching between
+            apps for deadlines, lecture files, timers, and revision. We wanted
+            those tools in one place, with study materials processed in the
+            browser by default and focus monitoring available as an option.
+          </p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>How to use it</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+            <li>Use Planner to organize assignments and exams by subject.</li>
+            <li>Use Focus Room to time study sessions and breaks.</li>
+            <li>Upload lecture files in My Learning and turn them into notes, flashcards, or practice quizzes.</li>
+            <li>Check Progress to see what you’ve studied and which topics need more practice.</li>
+          </ul>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
           <CardTitle>Created by</CardTitle>
         </CardHeader>
         <CardContent>
