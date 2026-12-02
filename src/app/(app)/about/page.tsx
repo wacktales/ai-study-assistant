@@ -17,6 +17,18 @@ export default function AboutPage() {
       </div>
       <Card>
         <CardHeader>
+          <CardTitle>Created by</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="space-y-2 text-sm">
+            <li>Paolo Gavino</li>
+            <li>Kraus Angeles</li>
+            <li>Jondict Sanga</li>
+          </ul>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
           <CardTitle>AI and technology credits</CardTitle>
         </CardHeader>
         <CardContent>

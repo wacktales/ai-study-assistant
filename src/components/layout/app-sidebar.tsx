@@ -28,13 +28,15 @@ import { useToast } from "@/components/ui/toast";
 import { useIsClient } from "@/lib/hooks/use-is-client";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 
+const ABOUT_NAV_ITEM = { href: "/about", label: "About & Credits", icon: Info } as const;
+
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
   { href: "/focus", label: "Focus Room", icon: Timer },
   { href: "/learning", label: "My Learning", icon: BookOpen },
   { href: "/planner", label: "Planner", icon: CalendarDays },
   { href: "/progress", label: "Progress", icon: BarChart3 },
-  { href: "/about", label: "About & Credits", icon: Info },
+  ABOUT_NAV_ITEM,
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -53,6 +55,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
   const pathname = usePathname();
+  const aboutActive = pathname === ABOUT_NAV_ITEM.href;
   const { theme, resolvedTheme, setTheme } = useTheme();
   const mounted = useIsClient();
   const { workspace, loading, updatePreferences } = useWorkspace();
@@ -156,7 +159,7 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
 
       {/* Primary Navigation */}
       <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.filter((item) => item.href !== ABOUT_NAV_ITEM.href).map((item) => {
           const Icon = item.icon;
           const isActive =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -213,6 +216,23 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
 
       {/* Bottom Section */}
       <div className="border-t border-sidebar-border p-3 space-y-3">
+        <Link
+          href={ABOUT_NAV_ITEM.href}
+          aria-label={collapsed ? ABOUT_NAV_ITEM.label : undefined}
+          aria-current={aboutActive ? "page" : undefined}
+          title={collapsed ? ABOUT_NAV_ITEM.label : undefined}
+          className={cn(
+            "flex h-9 items-center gap-2 rounded-xl px-4 text-[13px] font-medium transition-colors",
+            aboutActive
+              ? "bg-sidebar-active text-sidebar-active-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            collapsed && "justify-center px-0",
+          )}
+        >
+          <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {!collapsed && ABOUT_NAV_ITEM.label}
+        </Link>
+
         {/* Theme Toggle */}
         <Button
           variant="ghost"
