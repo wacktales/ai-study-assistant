@@ -278,6 +278,11 @@ export class FocusVisionEngine {
           wallMs,
           this.alarmPrefs.sensitivity,
           this.alarmPrefs.enabled,
+          {
+            lookingAway:
+              faceOut.analysis.lookingAwayPossible && faceOut.analysis.lightingConfidence !== "low",
+            phone: handPhoneOut.analysis.phoneDetectedPossible,
+          },
         );
 
         // Increment alert event counter in session summary

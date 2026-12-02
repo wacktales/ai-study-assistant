@@ -108,6 +108,27 @@ describe("Distraction Alarm System", () => {
     expect(distracted.alarmTriggeredThisTick).toBe(true);
   });
 
+  test("alerts immediately for each confirmed signal and re-arms after a clear interval", () => {
+    const first = updateAlarmState(
+      createAlarmState(), "phone_present_possible", false, 2000, "medium", true,
+      { lookingAway: true, phone: true },
+    );
+    expect(first.alarmTriggeredThisTick).toBe(true);
+    expect(first.contributors).toMatchObject({ lookingAway: 1, phone: 1 });
+
+    const ongoing = updateAlarmState(
+      first, "looking_away_possible", false, 2250, "medium", true,
+      { lookingAway: true, phone: false },
+    );
+    expect(ongoing.alarmTriggeredThisTick).toBe(false);
+
+    const phoneReturns = updateAlarmState(
+      ongoing, "phone_present_possible", false, 3150, "medium", true,
+      { lookingAway: true, phone: true },
+    );
+    expect(phoneReturns.alarmTriggeredThisTick).toBe(true);
+  });
+
   test("auto-resets when focused_likely events dominate (events expire from window)", () => {
     let state = createAlarmState();
     // Build up to warning

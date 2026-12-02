@@ -13,6 +13,13 @@ export interface AlarmContributors {
   noFace: number;
 }
 
+interface ConfirmedDistractions {
+  lookingAway: boolean;
+  phone: boolean;
+}
+
+const EPISODE_REARM_MS = 1000;
+
 /** Full state of the distraction alarm system */
 export interface DistractionAlarmState {
   /** Current alarm escalation level */
@@ -23,6 +30,7 @@ export interface DistractionAlarmState {
   score: number;
   /** When the last audible alarm was played (for cooldown) */
   lastAlarmPlayedMs: number | null;
+  lastConfirmedAt: Record<keyof ConfirmedDistractions, number | null>;
   /** Whether an alarm was triggered this tick (for one-shot actions) */
   alarmTriggeredThisTick: boolean;
   /** Whether level changed this tick */
@@ -77,6 +85,7 @@ export function createAlarmState(): DistractionAlarmState {
     events: [],
     score: 0,
     lastAlarmPlayedMs: null,
+    lastConfirmedAt: { lookingAway: null, phone: null },
     alarmTriggeredThisTick: false,
     levelChangedThisTick: false,
     previousLevel: "none",
@@ -102,6 +111,7 @@ export function updateAlarmState(
   nowMs: number,
   sensitivity: DistractionAlarmSensitivity,
   enabled: boolean,
+  confirmed?: ConfirmedDistractions,
 ): DistractionAlarmState {
   if (!enabled) {
     return {
@@ -112,16 +122,29 @@ export function updateAlarmState(
 
   const config = SENSITIVITY_CONFIGS[sensitivity];
 
-  // Add new events based on current status
   const newEvents = [...prev.events];
+  const lastConfirmedAt = { ...prev.lastConfirmedAt };
+  const signals = new Set<string>([status]);
+  let newEpisode = false;
+  for (const [key, signal] of [
+    ["lookingAway", "looking_away_possible"],
+    ["phone", "phone_present_possible"],
+  ] as const) {
+    if (!confirmed?.[key]) continue;
+    signals.add(signal);
+    const lastSeen = lastConfirmedAt[key];
+    if (lastSeen === null || nowMs - lastSeen >= EPISODE_REARM_MS) {
+      newEpisode = true;
+    }
+    lastConfirmedAt[key] = nowMs;
+  }
 
-  const statusWeight = SIGNAL_WEIGHTS[status];
-  if (statusWeight !== undefined && statusWeight > 0) {
-    newEvents.push({
-      timestampMs: nowMs,
-      weight: statusWeight,
-      signal: status,
-    });
+  let hasCurrentSignal = prolongedEyeClosure;
+  for (const signal of signals) {
+    const weight = SIGNAL_WEIGHTS[signal] ?? 0;
+    if (weight <= 0) continue;
+    hasCurrentSignal = true;
+    newEvents.push({ timestampMs: nowMs, weight, signal });
   }
 
   // Add prolonged eye closure as a separate signal (can stack with drowsiness)
@@ -171,7 +194,7 @@ export function updateAlarmState(
 
   // Determine alarm level
   let level: AlarmLevel = "none";
-  if (score >= config.alarmThreshold) {
+  if (confirmed?.lookingAway || confirmed?.phone || score >= config.alarmThreshold) {
     level = "alarm";
   } else if (score >= config.warningThreshold) {
     level = "warning";
@@ -182,8 +205,8 @@ export function updateAlarmState(
     prev.lastAlarmPlayedMs === null ||
     nowMs - prev.lastAlarmPlayedMs >= config.cooldownMs;
 
-  const hasCurrentSignal = (statusWeight ?? 0) > 0 || prolongedEyeClosure;
-  const alarmTriggeredThisTick = level === "alarm" && cooldownExpired && hasCurrentSignal;
+  const alarmTriggeredThisTick =
+    level === "alarm" && (newEpisode || (cooldownExpired && hasCurrentSignal));
 
   const levelChangedThisTick = level !== prev.level;
 
@@ -192,6 +215,7 @@ export function updateAlarmState(
     events: activeEvents,
     score,
     lastAlarmPlayedMs: alarmTriggeredThisTick ? nowMs : prev.lastAlarmPlayedMs,
+    lastConfirmedAt,
     alarmTriggeredThisTick,
     levelChangedThisTick,
     previousLevel: prev.level,
