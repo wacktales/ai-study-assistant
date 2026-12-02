@@ -141,6 +141,9 @@ export function createSupabaseRepository(
               prefRow.short_break_minutes ?? DEFAULT_PREFERENCES.shortBreakMinutes,
             longBreakMinutes:
               prefRow.long_break_minutes ?? DEFAULT_PREFERENCES.longBreakMinutes,
+            focusDurationSeconds: prefRow.focus_duration_seconds,
+            shortBreakDurationSeconds: prefRow.short_break_duration_seconds,
+            longBreakDurationSeconds: prefRow.long_break_duration_seconds,
             longBreakInterval:
               prefRow.long_break_interval ?? DEFAULT_PREFERENCES.longBreakInterval,
             dailyGoalMinutes:
@@ -356,6 +359,15 @@ export function createSupabaseRepository(
         focus_minutes: merged.focusMinutes,
         short_break_minutes: merged.shortBreakMinutes,
         long_break_minutes: merged.longBreakMinutes,
+        ...(patch.focusDurationSeconds !== undefined && {
+          focus_duration_seconds: patch.focusDurationSeconds,
+        }),
+        ...(patch.shortBreakDurationSeconds !== undefined && {
+          short_break_duration_seconds: patch.shortBreakDurationSeconds,
+        }),
+        ...(patch.longBreakDurationSeconds !== undefined && {
+          long_break_duration_seconds: patch.longBreakDurationSeconds,
+        }),
         long_break_interval: merged.longBreakInterval,
         daily_goal_minutes: merged.dailyGoalMinutes,
         sound_notifications: merged.soundNotifications,

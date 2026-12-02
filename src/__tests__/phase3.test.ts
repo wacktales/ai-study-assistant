@@ -44,6 +44,23 @@ describe("Phase 3 Pomodoro Engine and Productivity Helpers", () => {
     expect(formatSecondsMMSS(905)).toBe("15:05");
   });
 
+  test("runs and resets exact durations for focus and both break types", () => {
+    const prefs = {
+      ...DEFAULT_TIMER_PREFS,
+      focusDurationSeconds: 90,
+      shortBreakDurationSeconds: 30,
+      longBreakDurationSeconds: 61,
+    };
+    const focus = createInitialPomodoroState(prefs);
+    const breakTimer = startOrResumeTimer(createInitialPomodoroState(prefs, "short_break"), 1000);
+
+    expect(focus.remainingSeconds).toBe(90);
+    expect(computeRemainingSeconds(breakTimer, 30_000)).toBe(1);
+    expect(computeRemainingSeconds(breakTimer, 31_000)).toBe(0);
+    expect(resetTimer(breakTimer, prefs).remainingSeconds).toBe(30);
+    expect(createInitialPomodoroState(prefs, "long_break").remainingSeconds).toBe(61);
+  });
+
   test("cycles short breaks and long breaks based on interval", () => {
     expect(getNextSessionType("focus", 0, 4)).toBe("short_break");
     expect(getNextSessionType("focus", 2, 4)).toBe("short_break");

@@ -122,12 +122,30 @@ export default function SettingsPage() {
     setSavingTimer(true);
     try {
       await updatePreferences({
-        focusMinutes: Math.min(180, Math.max(1, focusMinutes)),
-        shortBreakMinutes: Math.min(60, Math.max(1, shortBreakMinutes)),
-        longBreakMinutes: Math.min(90, Math.max(1, longBreakMinutes)),
+        ...(draftFocusMins !== null && {
+          focusMinutes: Math.min(180, Math.max(1, focusMinutes)),
+          ...(workspace?.preferences.focusDurationSeconds != null && {
+            focusDurationSeconds: null,
+          }),
+        }),
+        ...(draftShortBreak !== null && {
+          shortBreakMinutes: Math.min(60, Math.max(1, shortBreakMinutes)),
+          ...(workspace?.preferences.shortBreakDurationSeconds != null && {
+            shortBreakDurationSeconds: null,
+          }),
+        }),
+        ...(draftLongBreak !== null && {
+          longBreakMinutes: Math.min(90, Math.max(1, longBreakMinutes)),
+          ...(workspace?.preferences.longBreakDurationSeconds != null && {
+            longBreakDurationSeconds: null,
+          }),
+        }),
         longBreakInterval: Math.min(10, Math.max(2, longBreakInterval)),
         dailyGoalMinutes: Math.min(720, Math.max(10, dailyGoalMinutes)),
       });
+      setDraftFocusMins(null);
+      setDraftShortBreak(null);
+      setDraftLongBreak(null);
       showToast({
         title: "Timer & goal settings saved",
         type: "success",

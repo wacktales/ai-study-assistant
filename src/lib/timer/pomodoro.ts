@@ -12,28 +12,32 @@ export interface PomodoroState {
   taskId: string | null;
 }
 
+type TimerDurations = Pick<
+  UserPreferences,
+  | "focusMinutes"
+  | "shortBreakMinutes"
+  | "longBreakMinutes"
+  | "focusDurationSeconds"
+  | "shortBreakDurationSeconds"
+  | "longBreakDurationSeconds"
+>;
+
 export function getDurationForSessionType(
   sessionType: SessionType,
-  prefs: Pick<
-    UserPreferences,
-    "focusMinutes" | "shortBreakMinutes" | "longBreakMinutes"
-  >,
+  prefs: TimerDurations,
 ): number {
   switch (sessionType) {
     case "focus":
-      return prefs.focusMinutes * 60;
+      return prefs.focusDurationSeconds ?? prefs.focusMinutes * 60;
     case "short_break":
-      return prefs.shortBreakMinutes * 60;
+      return prefs.shortBreakDurationSeconds ?? prefs.shortBreakMinutes * 60;
     case "long_break":
-      return prefs.longBreakMinutes * 60;
+      return prefs.longBreakDurationSeconds ?? prefs.longBreakMinutes * 60;
   }
 }
 
 export function createInitialPomodoroState(
-  prefs: Pick<
-    UserPreferences,
-    "focusMinutes" | "shortBreakMinutes" | "longBreakMinutes"
-  >,
+  prefs: TimerDurations,
   sessionType: SessionType = "focus",
 ): PomodoroState {
   const duration = getDurationForSessionType(sessionType, prefs);
@@ -94,10 +98,7 @@ export function pauseTimer(
 
 export function resetTimer(
   state: PomodoroState,
-  prefs: Pick<
-    UserPreferences,
-    "focusMinutes" | "shortBreakMinutes" | "longBreakMinutes"
-  >,
+  prefs: TimerDurations,
 ): PomodoroState {
   const duration = getDurationForSessionType(state.sessionType, prefs);
   return {

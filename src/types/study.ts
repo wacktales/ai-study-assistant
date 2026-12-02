@@ -39,6 +39,9 @@ export interface UserPreferences {
   focusMinutes: number;
   shortBreakMinutes: number;
   longBreakMinutes: number;
+  focusDurationSeconds?: number | null;
+  shortBreakDurationSeconds?: number | null;
+  longBreakDurationSeconds?: number | null;
   longBreakInterval: number;
   dailyGoalMinutes: number;
   soundNotifications: boolean;

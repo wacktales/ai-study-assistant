@@ -113,7 +113,7 @@ If you want user accounts, multi-device sync, or optional Google Gemini tools:
    - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (for Supabase Auth & Database)
    - `SUPABASE_SERVICE_ROLE_KEY` (server-only, needed only if users delete their cloud accounts)
    - `GEMINI_API_KEY` and optional `GEMINI_MODEL` (server-only, default model `gemini-2.5-flash`)
-3. In your Supabase project **SQL Editor**, run [`supabase/migrations/0001_initial_schema.sql`](supabase/migrations/0001_initial_schema.sql) followed by [`supabase/migrations/0002_study_materials.sql`](supabase/migrations/0002_study_materials.sql).
+3. In your Supabase project **SQL Editor**, run [`supabase/migrations/0001_initial_schema.sql`](supabase/migrations/0001_initial_schema.sql) followed by [`0002_study_materials.sql`](supabase/migrations/0002_study_materials.sql) and [`0003_timer_duration_seconds.sql`](supabase/migrations/0003_timer_duration_seconds.sql). If the first two migrations are already applied, run only migration 0003 to enable saving exact timer durations for signed-in users.
 4. Under **Authentication → URL Configuration** in Supabase, set **Site URL** to `http://localhost:3000` and add `http://localhost:3000/auth/callback` under **Redirect URLs**.
 5. Restart `npm run dev`.
 
@@ -159,7 +159,7 @@ Scroll down to **Study Assistant Actions** inside an opened material:
 - Open **My Learning → Notes** to search, pin, or edit Markdown notes.
 - Open **My Learning → Flashcards** and click **Study Mode** to flip cards and record *Got It!* or *Still Practicing*.
 - Open **My Learning → Quizzes** and click **Take Quiz** to answer questions and view your score breakdown.
-- Open **Focus Room** to run Pomodoro sessions. Optionally click **Enable Camera** to start on-device focus tracking; when visiting Dashboard, My Learning, Planner, or Progress, the compact **Floating Monitor** stays visible in the bottom-right corner. Click **Stop** on the camera panel when done.
+- Open **Focus Room** to run Pomodoro sessions. Click the idle timer display to edit its minutes and seconds. Optionally click **Enable Camera** to start on-device focus tracking; when visiting Dashboard, My Learning, Planner, or Progress, the compact **Floating Monitor** stays visible in the bottom-right corner. Click **Stop** on the camera panel when done.
 - Open **Progress** to review study hours, streaks, achievements, and **Topics Needing Revision**, and visit **Settings** anytime to adjust timers, camera options, theme, or click **Export Data (JSON)** for a backup.
 
 ### Sample Inputs and Expected Outputs

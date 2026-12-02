@@ -25,7 +25,7 @@ import { Progress } from "@/components/ui/progress";
 import { FocusMonitoringPanel } from "@/components/focus/focus-monitoring-panel";
 import { useTimer } from "@/components/providers/timer-provider";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { formatSecondsMMSS } from "@/lib/timer/pomodoro";
+import { formatSecondsMMSS, getDurationForSessionType } from "@/lib/timer/pomodoro";
 import { getTodayFocusMinutes, toLocalDateKey } from "@/lib/analytics/basic-stats";
 import type { SessionType } from "@/types/study";
 
@@ -36,9 +36,9 @@ const SESSION_LABELS: Record<SessionType, string> = {
 };
 
 const TIMER_FIELDS = {
-  focus: { name: "focusMinutes", max: 180 },
-  short_break: { name: "shortBreakMinutes", max: 60 },
-  long_break: { name: "longBreakMinutes", max: 90 },
+  focus: { secondsKey: "focusDurationSeconds", minutesKey: "focusMinutes", max: 180 },
+  short_break: { secondsKey: "shortBreakDurationSeconds", minutesKey: "shortBreakMinutes", max: 60 },
+  long_break: { secondsKey: "longBreakDurationSeconds", minutesKey: "longBreakMinutes", max: 90 },
 } as const;
 
 export default function FocusRoomPage() {
@@ -79,12 +79,28 @@ export default function FocusRoomPage() {
     event.preventDefault();
     if (savingDuration || !canEditDuration) return;
 
-    const minutes = Number(new FormData(event.currentTarget).get("minutes"));
-    if (!Number.isInteger(minutes) || minutes < 1 || minutes > durationField.max) return;
+    const form = new FormData(event.currentTarget);
+    const minutes = Number(form.get("minutes"));
+    const seconds = Number(form.get("seconds"));
+    const total = minutes * 60 + seconds;
+    if (!Number.isInteger(minutes) || minutes < 0 ||
+        !Number.isInteger(seconds) || seconds < 0 || seconds > 59 ||
+        total < 1 || total > durationField.max * 60) {
+      showToast({
+        title: `Enter a duration from 00:01 to ${formatSecondsMMSS(durationField.max * 60)}`,
+        type: "error",
+      });
+      return;
+    }
 
     setSavingDuration(true);
     try {
-      await updatePreferences({ [durationField.name]: minutes });
+      await updatePreferences({
+        [durationField.minutesKey]: Math.max(1, Math.ceil(total / 60)),
+        ...(seconds !== 0 || workspace?.preferences[durationField.secondsKey] != null
+          ? { [durationField.secondsKey]: seconds === 0 ? null : total }
+          : {}),
+      });
       setEditingDuration(false);
       showToast({ title: "Timer duration saved", type: "success" });
     } catch {
@@ -106,8 +122,8 @@ export default function FocusRoomPage() {
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="secondary">
-            {workspace?.preferences.focusMinutes ?? 25}m Focus ·{" "}
-            {workspace?.preferences.shortBreakMinutes ?? 5}m Break
+            {formatSecondsMMSS(workspace ? getDurationForSessionType("focus", workspace.preferences) : 1500)} Focus ·{" "}
+            {formatSecondsMMSS(workspace ? getDurationForSessionType("short_break", workspace.preferences) : 300)} Break
           </Badge>
         </div>
       </div>
@@ -197,23 +213,42 @@ export default function FocusRoomPage() {
                     if (event.key === "Escape" && !savingDuration) setEditingDuration(false);
                   }}
                 >
-                  <label htmlFor="timer-minutes" className="text-sm font-medium">
-                    {SESSION_LABELS[state.sessionType]} minutes
-                  </label>
-                  <Input
-                    id="timer-minutes"
-                    name="minutes"
-                    type="number"
-                    min={1}
-                    max={durationField.max}
-                    step={1}
-                    required
-                    autoFocus
-                    onFocus={(event) => event.currentTarget.select()}
-                    defaultValue={plannedSeconds / 60}
-                    disabled={savingDuration}
-                    className={`h-auto px-4 py-2 text-center ${timerText}`}
-                  />
+                  <fieldset className="grid w-full grid-cols-2 gap-2 text-center">
+                    <legend className="mb-2 w-full text-sm font-medium">
+                      {SESSION_LABELS[state.sessionType]} duration
+                    </legend>
+                    <label className="space-y-1 text-xs font-medium">
+                      Minutes
+                      <Input
+                        name="minutes"
+                        type="number"
+                        min={0}
+                        max={durationField.max}
+                        step={1}
+                        required
+                        autoFocus
+                        onFocus={(event) => event.currentTarget.select()}
+                        defaultValue={Math.floor(plannedSeconds / 60)}
+                        disabled={savingDuration}
+                        className="h-auto px-2 py-2 text-center font-mono text-3xl font-bold"
+                      />
+                    </label>
+                    <label className="space-y-1 text-xs font-medium">
+                      Seconds
+                      <Input
+                        name="seconds"
+                        type="number"
+                        min={0}
+                        max={59}
+                        step={1}
+                        required
+                        onFocus={(event) => event.currentTarget.select()}
+                        defaultValue={plannedSeconds % 60}
+                        disabled={savingDuration}
+                        className="h-auto px-2 py-2 text-center font-mono text-3xl font-bold"
+                      />
+                    </label>
+                  </fieldset>
                   <div className="flex gap-2">
                     <Button variant="outline" disabled={savingDuration} onClick={() => setEditingDuration(false)}>
                       Cancel
@@ -228,7 +263,7 @@ export default function FocusRoomPage() {
                   type="button"
                   className="flex flex-col items-center gap-2 rounded-xl border border-border px-6 py-3 transition-colors hover:bg-muted"
                   onClick={() => setEditingDuration(true)}
-                  aria-label={`Edit ${SESSION_LABELS[state.sessionType]} duration, currently ${plannedSeconds / 60} minutes`}
+                  aria-label={`Edit ${SESSION_LABELS[state.sessionType]} duration, currently ${formatSecondsMMSS(plannedSeconds)}`}
                 >
                   <span className={timerText}>{formatSecondsMMSS(displaySeconds)}</span>
                   <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

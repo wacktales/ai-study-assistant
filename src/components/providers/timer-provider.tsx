@@ -62,7 +62,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     createInitialPomodoroState(prefs),
   );
   const [runningSeconds, setRunningSeconds] = React.useState<number>(
-    prefs.focusMinutes * 60,
+    getDurationForSessionType("focus", prefs),
   );
 
   const idleDurationSeconds = getDurationForSessionType(
