@@ -92,7 +92,7 @@ function LoginForm() {
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <GraduationCap className="h-6 w-6" />
           </div>
-          <CardTitle className="text-xl">Sign in to StudyFlow</CardTitle>
+          <CardTitle className="text-xl">Sign in to Aqedivo</CardTitle>
           <CardDescription>
             Sync your tasks, notes, flashcards, and study sessions across devices
           </CardDescription>

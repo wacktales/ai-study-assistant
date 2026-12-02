@@ -61,7 +61,7 @@ export default function ResetPasswordPage() {
           </div>
           <CardTitle>Set a new password</CardTitle>
           <CardDescription>
-            Choose a strong password for your StudyFlow account
+            Choose a strong password for your Aqedivo account
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -611,7 +611,7 @@ export default function SettingsPage() {
         description={
           isGuest
             ? "This removes all locally saved subjects, tasks, notes, flashcards, quizzes, and study sessions from this browser."
-            : "This permanently deletes your StudyFlow account and all synced study records. This action cannot be undone."
+            : "This permanently deletes your Aqedivo account and all synced study records. This action cannot be undone."
         }
         confirmLabel={isGuest ? "Clear Guest Data" : "Delete Account"}
         destructive

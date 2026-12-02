@@ -3,7 +3,7 @@
 **Current Phase:** Post-Phase 9 Enhancements — Persistent Monitoring, Floating Monitor & Gaming Posture Detection (Completed)  
 **Overall Project Status:** All Phases 0–9 Complete + Visual Redesign + All Enhancements — Verified Locally
 
-## StudyFlow Improvements
+## Aqedivo Improvements
 
 The six improvement phases are implemented on `feature/studyflow-improvements`. The existing authentication, guest mode, MediaPipe monitoring, and shared UI remain in use. Local extraction and generation are the default.
 

@@ -100,7 +100,7 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
           {!collapsed && (
             <div className="leading-tight">
               <span className="block text-[15px] font-bold text-foreground">
-                StudyFlow
+                Aqedivo
               </span>
               <span className="block text-[11px] font-normal text-muted-foreground">
                 AI Study Assistant

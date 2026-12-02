@@ -143,13 +143,13 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
             : "Focus session recorded! Take a short break.";
         showToast({ title: "Focus Complete", description: msg, type: "success" });
         if (currentPrefs.browserNotifications) {
-          sendBrowserNotification("StudyFlow — Focus Complete", msg);
+          sendBrowserNotification("Aqedivo — Focus Complete", msg);
         }
       } else {
         const msg = "Break finished! Ready for your next focus session.";
         showToast({ title: "Break Complete", description: msg, type: "info" });
         if (currentPrefs.browserNotifications) {
-          sendBrowserNotification("StudyFlow — Break Over", msg);
+          sendBrowserNotification("Aqedivo — Break Over", msg);
         }
       }
 

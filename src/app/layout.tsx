@@ -6,7 +6,7 @@ import { WorkspaceProvider } from "@/components/providers/workspace-provider";
 import { TimerProvider } from "@/components/providers/timer-provider";
 
 export const metadata: Metadata = {
-  title: "StudyFlow — AI Study Assistant",
+  title: "Aqedivo — AI Study Assistant",
   description:
     "Organize your academic tasks, run focused Pomodoro sessions with privacy-first local webcam insights, and master your coursework.",
 };

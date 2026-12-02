@@ -1,4 +1,4 @@
-# StudyFlow — AI Study Assistant
+# Aqedivo — AI Study Assistant
 
 A web application that helps students organize subjects, plan assignments and exams, run Pomodoro focus sessions, study uploaded class materials, practice with notes, flashcards, and quizzes, and track progress—all in one place.
 
@@ -34,7 +34,7 @@ Everything works right away in **Guest Mode** (stored locally in your browser wi
 
 Many students jump between separate apps for to-do lists, countdown timers, lecture PDFs, digital flashcards, and grade calendars. At the same time, camera-based focus trackers can raise privacy concerns if video is sent to external servers.
 
-**StudyFlow** brings these everyday study tools together into a single browser workspace:
+**Aqedivo** brings these everyday study tools together into a single browser workspace:
 
 - Students can keep all assignments, notes, flashcards, quizzes, study files, and Pomodoro sessions organized by subject.
 - Uploaded handouts and slides are parsed locally inside the browser to create structured study guides without requiring a paid AI subscription.
@@ -51,7 +51,7 @@ Many students jump between separate apps for to-do lists, countdown timers, lect
   - Optional on-device webcam monitoring that estimates face presence, blink/eye closure cues, head direction, hand activity, and smartphone presence, with a configurable distraction alert chime.
   - When you navigate from Focus Room to Dashboard, My Learning, Planner, or Progress while the camera is active, a compact **Floating Monitor** appears in the bottom-right corner with quick pause, minimize, and stop buttons.
 - **My Learning (Materials, Notes, Flashcards, Quizzes):**
-  - **Study Materials:** Upload `.pdf`, `.docx`, `.pptx`, `.txt`, and `.md` files (up to 25 MB each). StudyFlow extracts the text while keeping page or slide numbers, organizes sections locally, lets you view or download the original file, and creates editable drafts for notes (8 styles), flashcards, practice quizzes, study tasks, simplified explanations, and document Q&A. Optional Google Gemini support is available when signed in and configured on the server.
+  - **Study Materials:** Upload `.pdf`, `.docx`, `.pptx`, `.txt`, and `.md` files (up to 25 MB each). Aqedivo extracts the text while keeping page or slide numbers, organizes sections locally, lets you view or download the original file, and creates editable drafts for notes (8 styles), flashcards, practice quizzes, study tasks, simplified explanations, and document Q&A. Optional Google Gemini support is available when signed in and configured on the server.
   - **Notes:** Create, edit, search, pin, and tag study notes linked to subjects or uploaded materials.
   - **Flashcards:** Organize cards by topic, flip through cards in **Study Mode**, and mark *Got It!* or *Still Practicing* to track accuracy.
   - **Quizzes:** Take multiple-choice, true/false, identification, or short-answer quizzes with automatic grading, answer explanations, and score history.
@@ -132,7 +132,7 @@ If you want user accounts, multi-device sync, or optional Google Gemini tools:
 
 ### Step 1: Choose Guest Mode or Sign In
 1. Open the app at `http://localhost:3000`. By default, you can use **Guest Mode** immediately without creating an account.
-2. To sync your data online (when Supabase is enabled), click **Sign In / Sync** in the top bar (or open `/login`) and log in with email/password or Google. If you created data in Guest Mode earlier on the same browser, StudyFlow offers to import it into your account.
+2. To sync your data online (when Supabase is enabled), click **Sign In / Sync** in the top bar (or open `/login`) and log in with email/password or Google. If you created data in Guest Mode earlier on the same browser, Aqedivo offers to import it into your account.
 
 ### Step 2: Set Up Subjects, Tasks, and Exams (Planner)
 1. Click **Planner** in the left sidebar.
@@ -166,7 +166,7 @@ Scroll down to **Study Assistant Actions** inside an opened material:
 
 | Action | Sample Input | Expected Output |
 | --- | --- | --- |
-| Upload a lecture file | Upload `Lecture_3_Cells.pptx` (12 slides, 1.8 MB) under subject `Biology` | StudyFlow extracts all 12 slides keeping `[Slide 1]`–`[Slide 12]` references and opens the organized sections view. |
+| Upload a lecture file | Upload `Lecture_3_Cells.pptx` (12 slides, 1.8 MB) under subject `Biology` | Aqedivo extracts all 12 slides keeping `[Slide 1]`–`[Slide 12]` references and opens the organized sections view. |
 | Ask a document question | Type `"What is osmosis?"` and click **Search Document (Local)** | Displays matching excerpts from the uploaded file with clickable `[Page N]` or `[Slide N]` citations (or a clear notice if no terms match). |
 | Run a focus session | Select `Focus` (25 min), link subject `Biology`, click **Start** | Counts down accurately, plays an optional chime at `00:00`, and logs a 25-minute session to **Progress**. |
 | Upload an invalid file | Upload a scanned image PDF or a `.doc` file | Rejects the file immediately with a clear message explaining why and how to convert it. |
@@ -203,7 +203,7 @@ AI Study Assistant/
 ## Troubleshooting
 
 - **"Appears to be a scanned or image-only PDF without selectable text"**
-  StudyFlow does not include built-in OCR. Run the PDF through an external OCR tool to add selectable text, or paste the text into a `.txt` or `.md` file and upload that instead.
+  Aqedivo does not include built-in OCR. Run the PDF through an external OCR tool to add selectable text, or paste the text into a `.txt` or `.md` file and upload that instead.
 - **"Legacy binary .doc / .ppt files cannot be parsed safely in the browser"**
   Open the document in Word, PowerPoint, LibreOffice, or Google Docs and save/export it as `.docx`, `.pptx`, or text-based `.pdf`.
 - **"Generate with Gemini" button does not appear**
@@ -218,7 +218,7 @@ AI Study Assistant/
 ## Known Limitations
 
 - **No Image Uploads or OCR:** `.png` / `.jpg` uploads and scanned-image OCR are not supported; documents must contain selectable text.
-- **Floating Monitor Scope:** Because StudyFlow runs in a web browser, the Floating Monitor appears only inside the StudyFlow tab (on Dashboard, My Learning, Planner, and Progress) and cannot float on top of other desktop applications or browser tabs.
+- **Floating Monitor Scope:** Because Aqedivo runs in a web browser, the Floating Monitor appears only inside the Aqedivo tab (on Dashboard, My Learning, Planner, and Progress) and cannot float on top of other desktop applications or browser tabs.
 - **Background Browser Tabs:** When switching away to another browser tab, webcam analysis pauses cleanly in the background, though the interface currently keeps its last status text instead of displaying a "Background monitoring may be limited" banner.
 - **Pausing AI or Restarting Models:** Clicking **Pause AI** resets the current session's distraction summary counters when resumed, and turning hand or phone detection on mid-session requires restarting the camera.
 - **Gemini Document Length Cap:** When optional Gemini AI is enabled, it processes the first chunk (up to ~18,000 characters) per request, so large textbooks should be generated chapter-by-chapter.

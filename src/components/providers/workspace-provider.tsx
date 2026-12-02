@@ -258,7 +258,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     if (!workspace) return;
     const exportPayload = {
       exportedAt: new Date().toISOString(),
-      app: "StudyFlow AI Study Assistant",
+      app: "Aqedivo AI Study Assistant",
       ...workspace,
     };
     const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
@@ -267,7 +267,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `studyflow-export-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.download = `aqedivo-export-${new Date().toISOString().slice(0, 10)}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
   }, [workspace]);
