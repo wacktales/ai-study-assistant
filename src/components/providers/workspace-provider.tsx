@@ -127,6 +127,13 @@ function hasGuestCookie(): boolean {
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const supabaseEnabled = isSupabaseConfigured();
   const { setTheme } = useTheme();
+  // next-themes returns a new `setTheme` function every time the theme changes.
+  // Keep it in a ref so a theme toggle does NOT re-run the workspace loader
+  // below (which used to reset the theme back to the saved preference).
+  const setThemeRef = React.useRef(setTheme);
+  React.useEffect(() => {
+    setThemeRef.current = setTheme;
+  }, [setTheme]);
   const [workspace, setWorkspace] =
     React.useState<StudyWorkspaceSnapshot | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -171,7 +178,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     try {
       const { snapshot, guestCounts } = await fetchSnapshot();
       setWorkspace(snapshot);
-      setTheme(snapshot.preferences.theme);
+      setThemeRef.current(snapshot.preferences.theme);
       setPendingGuestCounts(guestCounts);
     } catch (err) {
       setError(
@@ -180,7 +187,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [fetchSnapshot, setTheme]);
+  }, [fetchSnapshot]);
 
   React.useEffect(() => {
     let active = true;
@@ -188,7 +195,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       .then(({ snapshot, guestCounts }) => {
         if (!active) return;
         setWorkspace(snapshot);
-        setTheme(snapshot.preferences.theme);
+        setThemeRef.current(snapshot.preferences.theme);
         setPendingGuestCounts(guestCounts);
       })
       .catch((err) => {
@@ -203,7 +210,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [fetchSnapshot, setTheme]);
+  }, [fetchSnapshot]);
 
   const enterGuestMode = React.useCallback(async () => {
     enableGuestCookie();
@@ -258,7 +265,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     if (!workspace) return;
     const exportPayload = {
       exportedAt: new Date().toISOString(),
-      app: "StudyFlow AI Study Assistant",
+      app: "Aqedivo AI Study Assistant",
       ...workspace,
     };
     const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
@@ -267,7 +274,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `studyflow-export-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.download = `aqedivo-export-${new Date().toISOString().slice(0, 10)}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
   }, [workspace]);
@@ -292,8 +299,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     },
 
     async updatePreferences(patch) {
+      // Apply the theme immediately so the UI responds before persistence finishes.
+      if (patch.theme) setThemeRef.current(patch.theme);
       const preferences = await repoRef.current.updatePreferences(patch);
-      if (patch.theme) setTheme(patch.theme);
       setWorkspace((prev) => (prev ? { ...prev, preferences } : prev));
     },
 

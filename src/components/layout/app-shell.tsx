@@ -50,7 +50,7 @@ export function AppShell({ children }: AppShellProps) {
         >
           <div className="w-[248px] bg-sidebar h-full border-r border-sidebar-border flex flex-col">
             <div className="flex items-center justify-between px-5 pt-6 pb-5">
-              <span className="text-[15px] font-bold text-foreground">StudyFlow</span>
+              <span className="text-[15px] font-bold text-foreground">Aqedivo</span>
               <Button
                 variant="ghost"
                 size="icon"
@@ -102,7 +102,7 @@ export function AppShell({ children }: AppShellProps) {
               <Menu className="h-5 w-5" />
             </Button>
             <h1 className="text-base font-semibold tracking-tight">
-              {currentNav?.label ?? "StudyFlow"}
+              {currentNav?.label ?? "Aqedivo"}
             </h1>
             {isGuest ? (
               <Badge variant="warning" className="hidden sm:inline-flex">

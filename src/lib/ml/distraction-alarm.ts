@@ -1,5 +1,6 @@
 import type { FocusIndicatorStatus } from "./types";
 import type { DistractionAlarmSensitivity } from "@/types/study";
+import { playAlarmSiren } from "@/lib/audio/sound-engine";
 
 /** Alarm level escalation: none → warning → alarm */
 export type AlarmLevel = "none" | "warning" | "alarm";
@@ -210,42 +211,7 @@ export function formatContributors(contributors: AlarmContributors): string {
   return parts.join(" + ") || "No signals";
 }
 
-/** Plays a more attention-getting alarm sound (distinct from the timer chime) */
+/** Plays the attention-getting distraction alarm (distinct from the timer chime). */
 export function playDistractionAlarm(): void {
-  if (typeof window === "undefined") return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-
-    const ctx = new AudioCtx();
-    // Two-tone alert: short beep-beep pattern
-    const tones = [
-      { freq: 880, start: 0, dur: 0.12 },     // A5
-      { freq: 0, start: 0.12, dur: 0.08 },     // gap
-      { freq: 880, start: 0.20, dur: 0.12 },   // A5
-      { freq: 0, start: 0.32, dur: 0.10 },     // gap
-      { freq: 1046.5, start: 0.42, dur: 0.18 }, // C6
-    ];
-
-    for (const tone of tones) {
-      if (tone.freq === 0) continue;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.value = tone.freq;
-      const startTime = ctx.currentTime + tone.start;
-      gain.gain.setValueAtTime(0.001, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.1, startTime + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + tone.dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(startTime);
-      osc.stop(startTime + tone.dur + 0.01);
-    }
-  } catch {
-    // Audio playback may be blocked before user interaction; fail silently.
-  }
+  playAlarmSiren();
 }

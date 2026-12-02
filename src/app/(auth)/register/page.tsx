@@ -96,7 +96,7 @@ export default function RegisterPage() {
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <GraduationCap className="h-6 w-6" />
           </div>
-          <CardTitle className="text-xl">Create your StudyFlow account</CardTitle>
+          <CardTitle className="text-xl">Create your Aqedivo account</CardTitle>
           <CardDescription>
             Any existing Guest Mode study data can be imported right after sign-in
           </CardDescription>

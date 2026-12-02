@@ -23,9 +23,9 @@ import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { FocusMonitoringPanel } from "@/components/focus/focus-monitoring-panel";
+import { EditableTimerDisplay } from "@/components/focus/editable-timer-display";
 import { useTimer } from "@/components/providers/timer-provider";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { formatSecondsMMSS } from "@/lib/timer/pomodoro";
 import { getTodayFocusMinutes, toLocalDateKey } from "@/lib/analytics/basic-stats";
 import type { SessionType } from "@/types/study";
 
@@ -163,12 +163,7 @@ export default function FocusRoomPage() {
 
             {/* Timer Clock & Progress */}
             <div className="flex flex-col items-center py-4 space-y-5">
-              <div
-                aria-live="off"
-                className="font-mono text-6xl font-bold tracking-tight sm:text-7xl"
-              >
-                {formatSecondsMMSS(displaySeconds)}
-              </div>
+              <EditableTimerDisplay />
 
               <div className="w-full max-w-md space-y-2">
                 <Progress

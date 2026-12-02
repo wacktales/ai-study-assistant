@@ -1,5 +1,20 @@
 # Changelog
 
+## [Fix/Feature] — 2026-12-02 (Theme Toggle, Notification Sounds & Editable Pomodoro)
+### Light/Dark Mode Toggle (sidebar, bottom left)
+- Fixed the sidebar theme toggle snapping straight back. `next-themes` returns a new `setTheme` on every theme change, which re-ran the `WorkspaceProvider` loader and re-applied the saved preference. The provider now keeps `setTheme` in a ref, and the sidebar toggle persists the choice via `updatePreferences({ theme })`.
+
+### Louder, Catchier Notification Sounds That Play Every Time
+- Added `src/lib/audio/sound-engine.ts`: one shared, re-used `AudioContext` (previously a new, never-closed context per sound, so later sounds were often blocked or suspended), auto-resume before playback, unlock on the first click/keypress, plus master gain + compressor for louder output without clipping.
+- New sounds: "level complete" jingle when a focus block ends, "back to work" call when a break ends, and a "wee-woo" distraction siren.
+- The distraction alarm now repeats every 10 s while the alert is still active (it used to play only once on entering the alarm state).
+- Added **Test** buttons next to "Sound Chime" and "Audible Alarm Sound" in Settings.
+
+### Editable Pomodoro Timer
+- The Focus Room clock (`src/components/focus/editable-timer-display.tsx`) is now a textbox while the timer is idle. Click the time, type minutes (`45`, `45m`, `45:00`, `1:30:00`), and press Enter to save, or Esc to cancel. The new length is saved as the default for that mode (Focus / Short Break / Long Break) and clamped to the same limits as Settings.
+- Added `parseDurationInputToMinutes`, `clampSessionMinutes`, `SESSION_MINUTE_LIMITS`, and `SESSION_PREFERENCE_KEY` to `src/lib/timer/pomodoro.ts`.
+- Tests: `src/__tests__/ui-modifications.test.tsx`.
+
 ## [Feature] — 2026-12-01 (AI Study Materials Upload, Organization & Integration)
 ### File Upload & Document Library
 - Added **Study Materials** tab inside **My Learning** (`src/components/learning/materials-workspace.tsx`, `material-detail-view.tsx`, `material-generators-panel.tsx`, `src/app/(app)/learning/page.tsx`) plus URL `?tab=` & `?materialId=` deep-linking and Sidebar Quick Link.

@@ -1,31 +1,19 @@
-/** Plays a gentle Web Audio chime without external audio files. */
-export function playCompletionChime(): void {
-  if (typeof window === "undefined") return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
+import {
+  playBreakOverJingle,
+  playFocusCompleteJingle,
+} from "@/lib/audio/sound-engine";
 
-    const ctx = new AudioCtx();
-    const notes = [523.25, 659.25, 783.99]; // C5 -> E5 -> G5
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      const startTime = ctx.currentTime + idx * 0.14;
-      gain.gain.setValueAtTime(0.001, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.12, startTime + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(startTime);
-      osc.stop(startTime + 0.36);
-    });
-  } catch {
-    // Audio playback can be blocked before user interaction; fail silently.
+/**
+ * Plays the Pomodoro completion sound. Uses a shared, re-used AudioContext so
+ * the sound plays on every completion, not just the first one.
+ */
+export function playCompletionChime(
+  kind: "focus_complete" | "break_complete" = "focus_complete",
+): void {
+  if (kind === "break_complete") {
+    playBreakOverJingle();
+  } else {
+    playFocusCompleteJingle();
   }
 }
 

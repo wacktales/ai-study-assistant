@@ -32,7 +32,11 @@ import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useToast } from "@/components/ui/toast";
 import { useIsClient } from "@/lib/hooks/use-is-client";
 import { clearGuestWorkspace } from "@/lib/repository/guest-storage";
-import { requestBrowserNotificationPermission } from "@/lib/timer/notifications";
+import {
+  playCompletionChime,
+  requestBrowserNotificationPermission,
+} from "@/lib/timer/notifications";
+import { playDistractionAlarm } from "@/lib/ml/distraction-alarm";
 import { profileSchema } from "@/lib/validation/study";
 import type { DistractionAlarmSensitivity, ThemePreference } from "@/types/study";
 
@@ -416,6 +420,17 @@ export default function SettingsPage() {
             <div className="space-y-2 border-t border-border pt-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium">Sound Chime</span>
+                <div className="flex items-center gap-1.5">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label="Play test chime"
+                  title="Play test chime"
+                  onClick={() => playCompletionChime("focus_complete")}
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  Test
+                </Button>
                 <Button
                   size="sm"
                   variant={
@@ -432,6 +447,7 @@ export default function SettingsPage() {
                 >
                   {workspace?.preferences.soundNotifications ? "On" : "Off"}
                 </Button>
+                </div>
               </div>
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-medium">
@@ -543,6 +559,17 @@ export default function SettingsPage() {
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium">Audible Alarm Sound</span>
+                <div className="flex items-center gap-1.5">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label="Play test alarm"
+                  title="Play test alarm"
+                  onClick={() => playDistractionAlarm()}
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  Test
+                </Button>
                 <Button
                   size="sm"
                   variant={
@@ -559,6 +586,7 @@ export default function SettingsPage() {
                 >
                   {workspace?.preferences.distractionAlarmSoundEnabled !== false ? "On" : "Off"}
                 </Button>
+                </div>
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium">Alert Sensitivity</span>
@@ -611,7 +639,7 @@ export default function SettingsPage() {
         description={
           isGuest
             ? "This removes all locally saved subjects, tasks, notes, flashcards, quizzes, and study sessions from this browser."
-            : "This permanently deletes your StudyFlow account and all synced study records. This action cannot be undone."
+            : "This permanently deletes your Aqedivo account and all synced study records. This action cannot be undone."
         }
         confirmLabel={isGuest ? "Clear Guest Data" : "Delete Account"}
         destructive

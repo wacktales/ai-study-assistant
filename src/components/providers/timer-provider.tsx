@@ -15,6 +15,7 @@ import {
   playCompletionChime,
   sendBrowserNotification,
 } from "@/lib/timer/notifications";
+import { installAudioUnlock, unlockAudio } from "@/lib/audio/sound-engine";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useToast } from "@/components/ui/toast";
 import type { MonitoringSessionSummary, SessionType } from "@/types/study";
@@ -83,6 +84,11 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     (() => { enabled: boolean; summary: MonitoringSessionSummary | null }) | null
   >(null);
 
+  // Let the browser allow our sounds after the user's first click/keypress.
+  React.useEffect(() => {
+    installAudioUnlock();
+  }, []);
+
   const prefsRef = React.useRef(prefs);
   React.useEffect(() => {
     prefsRef.current = prefs;
@@ -127,7 +133,11 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
       const currentPrefs = prefsRef.current;
       if (currentPrefs.soundNotifications) {
-        playCompletionChime();
+        playCompletionChime(
+          completedState.sessionType === "focus"
+            ? "focus_complete"
+            : "break_complete",
+        );
       }
 
       const nextType = getNextSessionType(
@@ -143,13 +153,13 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
             : "Focus session recorded! Take a short break.";
         showToast({ title: "Focus Complete", description: msg, type: "success" });
         if (currentPrefs.browserNotifications) {
-          sendBrowserNotification("StudyFlow — Focus Complete", msg);
+          sendBrowserNotification("Aqedivo — Focus Complete", msg);
         }
       } else {
         const msg = "Break finished! Ready for your next focus session.";
         showToast({ title: "Break Complete", description: msg, type: "info" });
         if (currentPrefs.browserNotifications) {
-          sendBrowserNotification("StudyFlow — Break Over", msg);
+          sendBrowserNotification("Aqedivo — Break Over", msg);
         }
       }
 
@@ -198,6 +208,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     plannedSeconds,
 
     start() {
+      // Clicking Start is a user gesture: wake audio now so the end-of-session
+      // sound is allowed to play later, even if the tab is in the background.
+      unlockAudio();
       setState((prev) => {
         const synced =
           prev.status === "idle"

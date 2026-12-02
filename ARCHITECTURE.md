@@ -2,7 +2,7 @@
 
 ## System Architecture
 
-StudyFlow is a Next.js 16 App Router application with dual-mode persistence (**Guest Mode** in browser `localStorage` and **Authenticated Cloud Mode** in Supabase PostgreSQL with Row Level Security) plus a **100% client-side MediaPipe vision pipeline**.
+Aqedivo is a Next.js 16 App Router application with dual-mode persistence (**Guest Mode** in browser `localStorage` and **Authenticated Cloud Mode** in Supabase PostgreSQL with Row Level Security) plus a **100% client-side MediaPipe vision pipeline**.
 
 ### 1. Routing & Security Boundary
 - `src/proxy.ts` + `src/lib/supabase/proxy.ts`: Next.js 16 Proxy refreshes Supabase SSR cookies and guards `/dashboard`, `/focus`, `/learning`, `/planner`, `/progress`, and `/settings` while allowing explicit Guest Mode (`studyflow_guest=true`).

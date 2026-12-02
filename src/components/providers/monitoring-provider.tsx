@@ -17,10 +17,14 @@ import type { MLFeatureFlags, MLTelemetrySnapshot } from "@/lib/ml/types";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useTimer } from "@/components/providers/timer-provider";
 import { useToast } from "@/components/ui/toast";
+import { installAudioUnlock } from "@/lib/audio/sound-engine";
 import {
   formatContributors,
   playDistractionAlarm,
 } from "@/lib/ml/distraction-alarm";
+
+/** How often the distraction alarm repeats while the alert is still active. */
+const ALARM_REPEAT_MS = 10_000;
 
 export type MonitoringStatus =
   | "off"
@@ -127,6 +131,11 @@ export function MonitoringProvider({
     ],
   );
 
+  // Allow alarm sounds after the user's first click/keypress.
+  React.useEffect(() => {
+    installAudioUnlock();
+  }, []);
+
   // ---- Keep engine prefs synced ----
   React.useEffect(() => {
     engineRef.current?.updateFlags(mlFlags);
@@ -164,9 +173,6 @@ export function MonitoringProvider({
         description: `Multiple distraction signals detected: ${contributorText}. Consider refocusing.`,
         type: "error",
       });
-      if (alarmPrefs.soundEnabled && alarmPrefs.enabled) {
-        playDistractionAlarm();
-      }
     } else if (currentLevel === "warning" && prevLevel === "none") {
       showToast({
         title: "Focus check",
@@ -175,13 +181,23 @@ export function MonitoringProvider({
         type: "info",
       });
     }
-  }, [
-    telemetry.alarmLevel,
-    telemetry.alarmContributors,
-    alarmPrefs.soundEnabled,
-    alarmPrefs.enabled,
-    showToast,
-  ]);
+  }, [telemetry.alarmLevel, telemetry.alarmContributors, showToast]);
+
+  // ---- Alarm sound: plays on every alert and repeats while still distracted ----
+  // Previously the sound only fired on the first transition into "alarm", so a
+  // student who stayed distracted heard it once and then silence.
+  const alarmSoundActive =
+    telemetry.alarmLevel === "alarm" &&
+    status === "active" &&
+    !aiPaused &&
+    alarmPrefs.enabled &&
+    alarmPrefs.soundEnabled;
+  React.useEffect(() => {
+    if (!alarmSoundActive) return;
+    playDistractionAlarm();
+    const id = window.setInterval(playDistractionAlarm, ALARM_REPEAT_MS);
+    return () => window.clearInterval(id);
+  }, [alarmSoundActive]);
 
   // ---- Helper: refresh device list ----
   function doRefreshDevices() {

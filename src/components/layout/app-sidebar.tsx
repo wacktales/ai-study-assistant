@@ -52,7 +52,17 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useIsClient();
-  const { workspace } = useWorkspace();
+  const { workspace, updatePreferences } = useWorkspace();
+
+  function toggleTheme() {
+    const next = resolvedTheme === "dark" ? "light" : "dark";
+    setTheme(next);
+    // Persist the choice so it survives reloads and isn't overwritten
+    // by the saved preference when the workspace refreshes.
+    void updatePreferences({ theme: next }).catch(() => {
+      // Theme still changes visually even if saving fails.
+    });
+  }
 
   const initials = (workspace?.profile.fullName ?? "Student")
     .split(" ")
@@ -100,7 +110,7 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
           {!collapsed && (
             <div className="leading-tight">
               <span className="block text-[15px] font-bold text-foreground">
-                StudyFlow
+                Aqedivo
               </span>
               <span className="block text-[11px] font-normal text-muted-foreground">
                 AI Study Assistant
@@ -203,7 +213,7 @@ export function AppSidebar({ collapsed, onToggleCollapse }: AppSidebarProps) {
             collapsed ? "mx-auto" : "justify-start",
           )}
           aria-label="Toggle color theme"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+          onClick={toggleTheme}
         >
           {mounted && resolvedTheme === "dark" ? (
             <Sun className="h-4 w-4 shrink-0" />
