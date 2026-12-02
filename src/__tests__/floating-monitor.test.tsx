@@ -36,11 +36,10 @@ function renderFloat(pathname = "/dashboard", children?: React.ReactNode) {
 }
 
 function TestControls() {
-  const { startMonitoring, setShowFloatingPreview, status } = useMonitoring();
+  const { startMonitoring, status } = useMonitoring();
   return (
     <>
       <button onClick={() => startMonitoring()}>Start camera</button>
-      <button onClick={() => setShowFloatingPreview(true)}>Restore preview</button>
       <span>{status}</span>
     </>
   );
@@ -74,7 +73,7 @@ describe("FloatingMonitor", () => {
     const floatingWidget = container.querySelector("[data-floating-monitor]");
     expect(floatingWidget).toBeNull();
   });
-  test("moves the preview and hides it without stopping the monitoring stream", async () => {
+  test("drags both camera sizes without stopping monitoring", async () => {
     const stop = vi.fn();
     const stream = { getTracks: () => [{ stop }] };
     const mediaDevices = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
@@ -90,17 +89,31 @@ describe("FloatingMonitor", () => {
       fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
       const move = await screen.findByRole("button", { name: /move floating camera/i });
       const widget = () => container.querySelector<HTMLElement>("[data-floating-monitor]");
-      fireEvent.keyDown(move, { key: "ArrowRight" });
-      expect(widget()?.style.left).toBe("24px");
+      Object.defineProperties(move, {
+        setPointerCapture: { value: vi.fn() },
+        hasPointerCapture: { value: () => true },
+      });
+      const dragTo = (x: number, y: number) => {
+        fireEvent.pointerDown(move, { pointerId: 1, isPrimary: true, button: 0, clientX: 0, clientY: 0 });
+        fireEvent.pointerMove(move, { pointerId: 1, isPrimary: true, clientX: x, clientY: y });
+      };
 
-      fireEvent.click(screen.getByRole("button", { name: "Hide camera preview, keep alerts" }));
-      expect(widget()).toBeNull();
+      dragTo(90, 110);
+      expect(widget()?.style.left).toBe("90px");
+
+      fireEvent.click(screen.getByRole("button", { name: "Minimize camera preview" }));
+      expect(widget()).toHaveAttribute("data-minimized", "true");
+      expect(widget()?.querySelector("video")).toBeNull();
       expect(screen.getByText("active")).toBeInTheDocument();
       expect(stop).not.toHaveBeenCalled();
       expect(container.querySelector<HTMLVideoElement>('video[aria-hidden="true"]')?.srcObject).toBe(stream);
 
-      fireEvent.click(screen.getByRole("button", { name: "Restore preview" }));
-      expect(widget()?.style.left).toBe("24px");
+      dragTo(160, 140);
+      expect(widget()?.style.left).toBe("160px");
+
+      fireEvent.click(screen.getByRole("button", { name: "Expand camera preview" }));
+      expect(widget()?.querySelector("video")).not.toBeNull();
+      expect(widget()?.style.left).toBe("160px");
     } finally {
       cleanup();
       vi.restoreAllMocks();

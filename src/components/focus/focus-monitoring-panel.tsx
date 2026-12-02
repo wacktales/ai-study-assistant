@@ -78,10 +78,10 @@ export function FocusMonitoringPanel() {
           checked={showFloatingPreview}
           onChange={(event) => setShowFloatingPreview(event.target.checked)}
         />
-        Show floating camera outside Focus Room
+        Show floating camera preview outside Focus Room
       </label>
       <p className="text-xs text-muted-foreground">
-        Turn off the floating camera to keep monitoring with alerts only.
+        Turn off the preview to start with a small, draggable camera tab. Alerts stay active.
       </p>
       {/* Live AI Indicators Section */}
       <div className="space-y-3 border-t border-border pt-3">

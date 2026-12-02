@@ -4,11 +4,13 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
+  Camera,
   ChevronDown,
   ChevronUp,
   Eye,
   EyeOff,
   GripVertical,
+  Maximize2,
   Minimize2,
   Pause,
   Play,
@@ -75,7 +77,6 @@ export function FloatingMonitor() {
   const [position, setPosition] = React.useState<{ x: number; y: number } | null>(null);
 
   const shouldShow =
-    showFloatingPreview &&
     (status === "active" || status === "paused") &&
     FLOAT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
@@ -182,200 +183,201 @@ export function FloatingMonitor() {
     <div
       ref={widgetRef}
       data-floating-monitor
+      data-minimized={!showFloatingPreview}
       style={position ? { left: position.x, top: position.y } : undefined}
-      className={`fixed z-40 w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-border bg-card shadow-2xl ${position ? "" : "bottom-4 right-4"} ${alarmBorderClass}`}
+      className={`fixed z-40 ${showFloatingPreview ? "w-72" : "w-auto"} max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-border bg-card shadow-2xl ${position ? "" : "bottom-4 right-4"} ${alarmBorderClass}`}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-muted/30">
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 touch-none cursor-grab active:cursor-grabbing"
-            aria-label="Move floating camera with arrow keys"
-            title="Drag to move, or use arrow keys"
-            onPointerDown={startDragging}
-            onPointerMove={drag}
-            onLostPointerCapture={() => { dragOffset.current = null; }}
-            onKeyDown={moveWithKeyboard}
-          >
-            <GripVertical className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <span
-            className={`h-2 w-2 rounded-full ${statusDotColor(status)} ${
-              status === "active" ? "animate-pulse" : ""
-            }`}
-          />
-          <span className="text-xs font-semibold">
-            {aiPaused
-              ? "AI Paused"
-              : status === "paused"
-                ? "Camera Paused"
-                : "Focus Monitor"}
-          </span>
-        </div>
+      <div className={`flex items-center justify-between gap-1 bg-muted/30 px-2 ${showFloatingPreview ? "border-b border-border py-2" : "py-1"}`}>
+        <Button
+          variant="ghost"
+          className="h-8 min-w-0 touch-none justify-start gap-1.5 px-1.5 text-xs cursor-grab active:cursor-grabbing"
+          aria-label="Move floating camera with arrow keys"
+          title="Drag to move, or use arrow keys"
+          onPointerDown={startDragging}
+          onPointerMove={drag}
+          onLostPointerCapture={() => { dragOffset.current = null; }}
+          onKeyDown={moveWithKeyboard}
+        >
+          <GripVertical className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className={`h-2 w-2 shrink-0 rounded-full ${statusDotColor(status)}`} aria-hidden="true" />
+          {showFloatingPreview ? (
+            <span className="truncate">
+              {aiPaused ? "AI Paused" : status === "paused" ? "Camera Paused" : "Focus Monitor"}
+            </span>
+          ) : (
+            <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
+          )}
+        </Button>
         <div className="flex items-center gap-0.5">
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6"
-            onClick={() => setShowFloatingPreview(false)}
-            aria-label="Hide camera preview, keep alerts"
-            title="Notifications only"
+            className="h-8 w-8"
+            onClick={() => setShowFloatingPreview(!showFloatingPreview)}
+            aria-expanded={showFloatingPreview}
+            aria-label={showFloatingPreview ? "Minimize camera preview" : "Expand camera preview"}
+            title={showFloatingPreview ? "Minimize camera preview" : "Expand camera preview"}
           >
-            <Minimize2 className="h-3 w-3" />
+            {showFloatingPreview ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6"
-            onClick={stopMonitoring}
-            title="Stop monitoring"
-          >
-            <X className="h-3 w-3" />
-          </Button>
-        </div>
-      </div>
-
-      {/* Video Preview */}
-      <div className="relative aspect-video bg-black">
-        <video
-          ref={attachVideoElement}
-          muted
-          playsInline
-          className={`h-full w-full object-cover ${mirrored ? "-scale-x-100" : ""}`}
-        />
-        {status === "paused" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-white text-xs font-medium">
-            Paused
-          </div>
-        )}
-
-        {/* Status badge overlay */}
-        <div className="absolute top-1.5 left-1.5">
-          <Badge
-            variant={statusBadgeVariant(telemetry.status)}
-            className="text-[10px] px-1.5 py-0 shadow-sm"
-          >
-            {aiPaused ? "AI Off" : telemetry.headline}
-          </Badge>
-        </div>
-
-        {/* Distraction count overlay */}
-        {distractionCount > 0 && (
-          <div className="absolute top-1.5 right-1.5">
-            <Badge variant="warning" className="text-[10px] px-1.5 py-0 shadow-sm">
-              {distractionCount} flags
-            </Badge>
-          </div>
-        )}
-      </div>
-
-      {/* Active Distraction Indicators */}
-      {indicators.length > 0 && !aiPaused && (
-        <div className="flex flex-wrap gap-1 px-3 py-1.5 border-b border-border">
-          {indicators.map((ind) => (
-            <span
-              key={ind.label}
-              className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-medium"
+          {showFloatingPreview && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={stopMonitoring}
+              aria-label="Stop monitoring"
+              title="Stop monitoring"
             >
-              {ind.icon}
-              {ind.label}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Controls */}
-      <div className="flex items-center justify-between px-3 py-2">
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={togglePause}
-            title={status === "paused" ? "Resume camera" : "Pause camera"}
-          >
-            {status === "paused" ? (
-              <Play className="h-3.5 w-3.5" />
-            ) : (
-              <Pause className="h-3.5 w-3.5" />
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={toggleAiPause}
-            title={aiPaused ? "Resume AI analysis" : "Pause AI analysis"}
-          >
-            {aiPaused ? (
-              <Eye className="h-3.5 w-3.5 text-muted-foreground" />
-            ) : (
-              <Eye className="h-3.5 w-3.5 text-primary" />
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={stopMonitoring}
-            title="Stop monitoring"
-          >
-            <Square className="h-3 w-3 text-red-500" />
-          </Button>
-        </div>
-
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
-          onClick={() => setShowDetails((v) => !v)}
-        >
-          Details
-          {showDetails ? (
-            <ChevronUp className="h-3 w-3" />
-          ) : (
-            <ChevronDown className="h-3 w-3" />
+              <X className="h-3.5 w-3.5" />
+            </Button>
           )}
-        </button>
+        </div>
       </div>
 
-      {/* Details panel (expanded) */}
-      {showDetails && (
-        <div className="px-3 pb-2.5 text-[10px] text-muted-foreground space-y-1 border-t border-border pt-2">
-          <div className="grid grid-cols-2 gap-1.5">
-            <span>
-              Blinks: {telemetry.faceEye.totalBlinks}
-            </span>
-            <span>
-              EAR: {telemetry.faceEye.averageEar || "—"}
-            </span>
-            <span>
-              Head:{" "}
-              {telemetry.faceEye.headPose
-                ? `Y${telemetry.faceEye.headPose.yawDeg}° P${telemetry.faceEye.headPose.pitchDeg}°`
-                : "n/a"}
-            </span>
-            <span>
-              Phone:{" "}
-              {telemetry.handPhone.phoneDetectedPossible ? "Detected" : "None"}
-            </span>
+      {showFloatingPreview && (
+        <>
+          {/* Video Preview */}
+          <div className="relative aspect-video bg-black">
+            <video
+              ref={attachVideoElement}
+              muted
+              playsInline
+              className={`h-full w-full object-cover ${mirrored ? "-scale-x-100" : ""}`}
+            />
+            {status === "paused" && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-white text-xs font-medium">
+                Paused
+              </div>
+            )}
+
+            {/* Status badge overlay */}
+            <div className="absolute top-1.5 left-1.5">
+              <Badge
+                variant={statusBadgeVariant(telemetry.status)}
+                className="text-[10px] px-1.5 py-0 shadow-sm"
+              >
+                {aiPaused ? "AI Off" : telemetry.headline}
+              </Badge>
+            </div>
+
+            {/* Distraction count overlay */}
+            {distractionCount > 0 && (
+              <div className="absolute top-1.5 right-1.5">
+                <Badge variant="warning" className="text-[10px] px-1.5 py-0 shadow-sm">
+                  {distractionCount} flags
+                </Badge>
+              </div>
+            )}
           </div>
-          {telemetry.sessionSummary.activeMonitoringSeconds > 0 && (
-            <div className="pt-1 border-t border-border mt-1">
-              Active{" "}
-              {Math.round(telemetry.sessionSummary.activeMonitoringSeconds)}s ·
-              Away {telemetry.sessionSummary.lookingAwayEvents} ·
-              Phone {telemetry.sessionSummary.phoneDetectedEvents}
-              {telemetry.sessionSummary.alertEvents > 0 &&
-                ` · Alerts ${telemetry.sessionSummary.alertEvents}`}
+
+          {/* Active Distraction Indicators */}
+          {indicators.length > 0 && !aiPaused && (
+            <div className="flex flex-wrap gap-1 px-3 py-1.5 border-b border-border">
+              {indicators.map((ind) => (
+                <span
+                  key={ind.label}
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-medium"
+                >
+                  {ind.icon}
+                  {ind.label}
+                </span>
+              ))}
             </div>
           )}
-          <div className="text-[9px] opacity-60">
-            {telemetry.delegateUsed !== "none" &&
-              `${telemetry.delegateUsed} · ~${telemetry.fps} FPS`}
+
+          {/* Controls */}
+          <div className="flex items-center justify-between px-3 py-2">
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={togglePause}
+                title={status === "paused" ? "Resume camera" : "Pause camera"}
+              >
+                {status === "paused" ? (
+                  <Play className="h-3.5 w-3.5" />
+                ) : (
+                  <Pause className="h-3.5 w-3.5" />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={toggleAiPause}
+                title={aiPaused ? "Resume AI analysis" : "Pause AI analysis"}
+              >
+                {aiPaused ? (
+                  <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5 text-primary" />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={stopMonitoring}
+                title="Stop monitoring"
+              >
+                <Square className="h-3 w-3 text-red-500" />
+              </Button>
+            </div>
+
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
+              onClick={() => setShowDetails((v) => !v)}
+            >
+              Details
+              {showDetails ? (
+                <ChevronUp className="h-3 w-3" />
+              ) : (
+                <ChevronDown className="h-3 w-3" />
+              )}
+            </button>
           </div>
-        </div>
+
+          {/* Details panel (expanded) */}
+          {showDetails && (
+            <div className="px-3 pb-2.5 text-[10px] text-muted-foreground space-y-1 border-t border-border pt-2">
+              <div className="grid grid-cols-2 gap-1.5">
+                <span>
+                  Blinks: {telemetry.faceEye.totalBlinks}
+                </span>
+                <span>
+                  EAR: {telemetry.faceEye.averageEar || "—"}
+                </span>
+                <span>
+                  Head:{" "}
+                  {telemetry.faceEye.headPose
+                    ? `Y${telemetry.faceEye.headPose.yawDeg}° P${telemetry.faceEye.headPose.pitchDeg}°`
+                    : "n/a"}
+                </span>
+                <span>
+                  Phone:{" "}
+                  {telemetry.handPhone.phoneDetectedPossible ? "Detected" : "None"}
+                </span>
+              </div>
+              {telemetry.sessionSummary.activeMonitoringSeconds > 0 && (
+                <div className="pt-1 border-t border-border mt-1">
+                  Active{" "}
+                  {Math.round(telemetry.sessionSummary.activeMonitoringSeconds)}s ·
+                  Away {telemetry.sessionSummary.lookingAwayEvents} ·
+                  Phone {telemetry.sessionSummary.phoneDetectedEvents}
+                  {telemetry.sessionSummary.alertEvents > 0 &&
+                    ` · Alerts ${telemetry.sessionSummary.alertEvents}`}
+                </div>
+              )}
+              <div className="text-[9px] opacity-60">
+                {telemetry.delegateUsed !== "none" &&
+                  `${telemetry.delegateUsed} · ~${telemetry.fps} FPS`}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
