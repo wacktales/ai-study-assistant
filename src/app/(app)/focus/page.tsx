@@ -7,7 +7,7 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Settings,
+  Pencil,
   Timer,
 } from "lucide-react";
 import {
@@ -20,7 +20,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input, Select } from "@/components/ui/input";
-import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { Progress } from "@/components/ui/progress";
 import { FocusMonitoringPanel } from "@/components/focus/focus-monitoring-panel";
@@ -36,17 +35,17 @@ const SESSION_LABELS: Record<SessionType, string> = {
   long_break: "Long Break",
 };
 
-const TIMER_FIELDS = [
-  { name: "focusMinutes", label: "Focus (minutes)", fallback: 25, max: 180 },
-  { name: "shortBreakMinutes", label: "Short break (minutes)", fallback: 5, max: 60 },
-  { name: "longBreakMinutes", label: "Long break (minutes)", fallback: 15, max: 90 },
-] as const;
+const TIMER_FIELDS = {
+  focus: { name: "focusMinutes", max: 180 },
+  short_break: { name: "shortBreakMinutes", max: 60 },
+  long_break: { name: "longBreakMinutes", max: 90 },
+} as const;
 
 export default function FocusRoomPage() {
   const { workspace, loading, updatePreferences } = useWorkspace();
   const { showToast } = useToast();
-  const [durationDialogOpen, setDurationDialogOpen] = React.useState(false);
-  const [savingDurations, setSavingDurations] = React.useState(false);
+  const [editingDuration, setEditingDuration] = React.useState(false);
+  const [savingDuration, setSavingDuration] = React.useState(false);
   const {
     state,
     displaySeconds,
@@ -72,22 +71,26 @@ export default function FocusRoomPage() {
 
   const elapsedSeconds = Math.max(0, plannedSeconds - displaySeconds);
 
-  async function saveDurations(event: React.FormEvent<HTMLFormElement>) {
+  const durationField = TIMER_FIELDS[state.sessionType];
+  const canEditDuration = state.status === "idle" && !loading && Boolean(workspace);
+  const timerText = "font-mono text-6xl font-bold tracking-tight sm:text-7xl";
+
+  async function saveDuration(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const durations = new FormData(event.currentTarget);
-    setSavingDurations(true);
+    if (savingDuration || !canEditDuration) return;
+
+    const minutes = Number(new FormData(event.currentTarget).get("minutes"));
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > durationField.max) return;
+
+    setSavingDuration(true);
     try {
-      await updatePreferences({
-        focusMinutes: Number(durations.get("focusMinutes")),
-        shortBreakMinutes: Number(durations.get("shortBreakMinutes")),
-        longBreakMinutes: Number(durations.get("longBreakMinutes")),
-      });
-      setDurationDialogOpen(false);
-      showToast({ title: "Timer durations saved", type: "success" });
+      await updatePreferences({ [durationField.name]: minutes });
+      setEditingDuration(false);
+      showToast({ title: "Timer duration saved", type: "success" });
     } catch {
-      showToast({ title: "Could not save timer durations", type: "error" });
+      showToast({ title: "Could not save timer duration", type: "error" });
     } finally {
-      setSavingDurations(false);
+      setSavingDuration(false);
     }
   }
 
@@ -106,55 +109,8 @@ export default function FocusRoomPage() {
             {workspace?.preferences.focusMinutes ?? 25}m Focus ·{" "}
             {workspace?.preferences.shortBreakMinutes ?? 5}m Break
           </Badge>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={loading || !workspace}
-            onClick={() => setDurationDialogOpen(true)}
-          >
-            <Settings className="h-3.5 w-3.5" />
-            Edit durations
-          </Button>
         </div>
       </div>
-
-      <Dialog
-        title="Pomodoro durations"
-        description="Changes apply to the next timer you start. A running or paused timer keeps its current duration."
-        open={durationDialogOpen}
-        onOpenChange={(open) => {
-          if (!savingDurations) setDurationDialogOpen(open);
-        }}
-      >
-        <form onSubmit={saveDurations} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            {TIMER_FIELDS.map(({ name, label, fallback, max }) => (
-              <div key={name} className="space-y-1">
-                <label htmlFor={name} className="text-xs font-medium">{label}</label>
-                <Input
-                  id={name}
-                  name={name}
-                  type="number"
-                  min={1}
-                  max={max}
-                  step={1}
-                  required
-                  defaultValue={workspace?.preferences[name] ?? fallback}
-                  disabled={savingDurations}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" disabled={savingDurations} onClick={() => setDurationDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={savingDurations}>
-              {savingDurations ? "Saving..." : "Save durations"}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Main Pomodoro Timer */}
@@ -172,7 +128,7 @@ export default function FocusRoomPage() {
                       key={mode}
                       size="sm"
                       variant={state.sessionType === mode ? "default" : "outline"}
-                      disabled={state.status === "running"}
+                      disabled={state.status === "running" || editingDuration}
                       onClick={() => switchSessionType(mode)}
                     >
                       {SESSION_LABELS[mode]}
@@ -233,12 +189,56 @@ export default function FocusRoomPage() {
 
             {/* Timer Clock & Progress */}
             <div className="flex flex-col items-center py-4 space-y-5">
-              <div
-                aria-live="off"
-                className="font-mono text-6xl font-bold tracking-tight sm:text-7xl"
-              >
-                {formatSecondsMMSS(displaySeconds)}
-              </div>
+              {editingDuration ? (
+                <form
+                  className="flex w-full max-w-xs flex-col items-center gap-3"
+                  onSubmit={saveDuration}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && !savingDuration) setEditingDuration(false);
+                  }}
+                >
+                  <label htmlFor="timer-minutes" className="text-sm font-medium">
+                    {SESSION_LABELS[state.sessionType]} minutes
+                  </label>
+                  <Input
+                    id="timer-minutes"
+                    name="minutes"
+                    type="number"
+                    min={1}
+                    max={durationField.max}
+                    step={1}
+                    required
+                    autoFocus
+                    onFocus={(event) => event.currentTarget.select()}
+                    defaultValue={plannedSeconds / 60}
+                    disabled={savingDuration}
+                    className={`h-auto px-4 py-2 text-center ${timerText}`}
+                  />
+                  <div className="flex gap-2">
+                    <Button variant="outline" disabled={savingDuration} onClick={() => setEditingDuration(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={savingDuration || !canEditDuration}>
+                      {savingDuration ? "Saving…" : "Save"}
+                    </Button>
+                  </div>
+                </form>
+              ) : canEditDuration ? (
+                <button
+                  type="button"
+                  className="flex flex-col items-center gap-2 rounded-xl border border-border px-6 py-3 transition-colors hover:bg-muted"
+                  onClick={() => setEditingDuration(true)}
+                  aria-label={`Edit ${SESSION_LABELS[state.sessionType]} duration, currently ${plannedSeconds / 60} minutes`}
+                >
+                  <span className={timerText}>{formatSecondsMMSS(displaySeconds)}</span>
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Pencil className="h-3 w-3" aria-hidden="true" />
+                    Edit time
+                  </span>
+                </button>
+              ) : (
+                <div aria-live="off" className={timerText}>{formatSecondsMMSS(displaySeconds)}</div>
+              )}
 
               <div className="w-full max-w-md space-y-2">
                 <Progress
@@ -258,7 +258,7 @@ export default function FocusRoomPage() {
 
               <div className="flex flex-wrap justify-center gap-3">
                 {state.status !== "running" ? (
-                  <Button size="lg" onClick={start}>
+                  <Button size="lg" onClick={start} disabled={editingDuration}>
                     <Play className="h-4 w-4" />
                     {state.status === "paused" ? "Resume" : "Start"}
                   </Button>
