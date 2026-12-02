@@ -17,10 +17,8 @@ import type { MLFeatureFlags, MLTelemetrySnapshot } from "@/lib/ml/types";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useTimer } from "@/components/providers/timer-provider";
 import { useToast } from "@/components/ui/toast";
-import {
-  formatContributors,
-  playDistractionAlarm,
-} from "@/lib/ml/distraction-alarm";
+import { formatContributors } from "@/lib/ml/distraction-alarm";
+import { playDistractionAlarm, prepareNotificationAudio } from "@/lib/timer/notifications";
 
 export type MonitoringStatus =
   | "off"
@@ -157,17 +155,7 @@ export function MonitoringProvider({
     const currentLevel = telemetry.alarmLevel;
     prevAlarmLevelRef.current = currentLevel;
 
-    if (currentLevel === "alarm" && prevLevel !== "alarm") {
-      const contributorText = formatContributors(telemetry.alarmContributors);
-      showToast({
-        title: "⚠️ Distraction alert",
-        description: `Multiple distraction signals detected: ${contributorText}. Consider refocusing.`,
-        type: "error",
-      });
-      if (alarmPrefs.soundEnabled && alarmPrefs.enabled) {
-        playDistractionAlarm();
-      }
-    } else if (currentLevel === "warning" && prevLevel === "none") {
+    if (currentLevel === "warning" && prevLevel === "none") {
       showToast({
         title: "Focus check",
         description:
@@ -175,13 +163,7 @@ export function MonitoringProvider({
         type: "info",
       });
     }
-  }, [
-    telemetry.alarmLevel,
-    telemetry.alarmContributors,
-    alarmPrefs.soundEnabled,
-    alarmPrefs.enabled,
-    showToast,
-  ]);
+  }, [telemetry.alarmLevel, showToast]);
 
   // ---- Helper: refresh device list ----
   function doRefreshDevices() {
@@ -208,6 +190,7 @@ export function MonitoringProvider({
 
   // ---- Start monitoring ----
   function startMonitoring(deviceIdOverride?: string) {
+    prepareNotificationAudio();
     if (!isCameraSupported()) {
       setErrorMsg(
         "Your browser does not support webcam access (MediaDevices API unavailable).",
@@ -271,8 +254,16 @@ export function MonitoringProvider({
 
     if (!hiddenVideoRef.current) return;
 
-    const engine = new FocusVisionEngine(mlFlags, alarmPrefs, (snapshot) => {
+    const engine = new FocusVisionEngine(mlFlags, alarmPrefs, (snapshot, alarm) => {
       setTelemetry(snapshot);
+      if (alarm) {
+        if (alarm.soundEnabled) void playDistractionAlarm();
+        showToast({
+          title: "Distraction alert",
+          description: `Detected signals: ${formatContributors(snapshot.alarmContributors)}.`,
+          type: "error",
+        });
+      }
     });
     engineRef.current = engine;
     void engine.start(hiddenVideoRef.current);
@@ -300,6 +291,7 @@ export function MonitoringProvider({
 
   // ---- Toggle pause (video element, not stream) ----
   function togglePause() {
+    if (status === "paused") prepareNotificationAudio();
     if (status === "active") {
       hiddenVideoRef.current?.pause();
       previewVideoRef.current?.pause();
@@ -313,6 +305,7 @@ export function MonitoringProvider({
 
   // ---- Toggle AI pause ----
   function toggleAiPause() {
+    if (aiPaused) prepareNotificationAudio();
     setAiPaused((prev) => {
       const next = !prev;
       if (next) {

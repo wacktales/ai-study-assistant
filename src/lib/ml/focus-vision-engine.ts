@@ -85,7 +85,7 @@ export class FocusVisionEngine {
   private cachedObjects: ObjectDetectionBox[] = [];
   private flags: MLFeatureFlags;
   private alarmPrefs: AlarmPreferences;
-  private onUpdate: (snapshot: MLTelemetrySnapshot) => void;
+  private onUpdate: (snapshot: MLTelemetrySnapshot, alarm?: { soundEnabled: boolean }) => void;
   /** Consecutive transient tick errors — surfaces error after threshold */
   private consecutiveTickErrors = 0;
   private lastTickErrorMsg = "";
@@ -93,7 +93,7 @@ export class FocusVisionEngine {
   constructor(
     flags: MLFeatureFlags,
     alarmPrefs: AlarmPreferences,
-    onUpdate: (snapshot: MLTelemetrySnapshot) => void,
+    onUpdate: (snapshot: MLTelemetrySnapshot, alarm?: { soundEnabled: boolean }) => void,
   ) {
     this.flags = flags;
     this.alarmPrefs = alarmPrefs;
@@ -306,7 +306,9 @@ export class FocusVisionEngine {
           alarmLevel: this.alarmState.level,
           alarmContributors: this.alarmState.contributors,
           error: null,
-        });
+        }, this.alarmState.alarmTriggeredThisTick
+          ? { soundEnabled: this.alarmPrefs.soundEnabled }
+          : undefined);
 
         // Reset consecutive error counter on successful tick
         this.consecutiveTickErrors = 0;

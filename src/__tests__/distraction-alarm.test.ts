@@ -97,6 +97,17 @@ describe("Distraction Alarm System", () => {
     expect(state.alarmTriggeredThisTick).toBe(true);
   });
 
+  test("sounds again after cooldown when distraction persists or returns", () => {
+    const alarm = feedStatus(createAlarmState(), "phone_present_possible", 4, 150, 1000);
+    const afterCooldown = 31_450;
+    const focused = updateAlarmState(alarm, "focused_likely", false, afterCooldown, "medium", true);
+    expect(focused.level).toBe("alarm");
+    expect(focused.alarmTriggeredThisTick).toBe(false);
+
+    const distracted = updateAlarmState(focused, "phone_present_possible", false, afterCooldown + 150, "medium", true);
+    expect(distracted.alarmTriggeredThisTick).toBe(true);
+  });
+
   test("auto-resets when focused_likely events dominate (events expire from window)", () => {
     let state = createAlarmState();
     // Build up to warning

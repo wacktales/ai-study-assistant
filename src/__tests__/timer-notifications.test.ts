@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { playCompletionChime, prepareCompletionAudio } from "@/lib/timer/notifications";
+import { playCompletionChime, playDistractionAlarm, prepareNotificationAudio } from "@/lib/timer/notifications";
 
 it("unlocks audio on Start and reuses it for consecutive completion chimes", async () => {
   const start = vi.fn();
@@ -28,13 +28,14 @@ it("unlocks audio on Start and reuses it for consecutive completion chimes", asy
   vi.stubGlobal("AudioContext", AudioContextMock);
 
   try {
-    prepareCompletionAudio();
+    prepareNotificationAudio();
     expect(resume).toHaveBeenCalledTimes(1);
     await playCompletionChime();
     await playCompletionChime();
 
     expect(AudioContextMock).toHaveBeenCalledTimes(1);
-    expect(start).toHaveBeenCalledTimes(8);
+    await playDistractionAlarm();
+    expect(start).toHaveBeenCalledTimes(11);
   } finally {
     vi.unstubAllGlobals();
   }

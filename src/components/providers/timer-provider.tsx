@@ -13,7 +13,7 @@ import {
 } from "@/lib/timer/pomodoro";
 import {
   playCompletionChime,
-  prepareCompletionAudio,
+  prepareNotificationAudio,
   sendBrowserNotification,
 } from "@/lib/timer/notifications";
 import { useWorkspace } from "@/components/providers/workspace-provider";
@@ -89,8 +89,12 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     prefsRef.current = prefs;
   }, [prefs]);
 
+  const finalizingRef = React.useRef(false);
+
   const finalizeSession = React.useCallback(
     async (completedState: PomodoroState, completedNaturally: boolean) => {
+      if (finalizingRef.current) return;
+      finalizingRef.current = true;
       const nowMs = Date.now();
       const elapsedSeconds = completedNaturally
         ? completedState.plannedDurationSeconds
@@ -109,23 +113,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         summary: null,
       };
 
-      try {
-        await recordStudySession({
-          subjectId: completedState.subjectId,
-          taskId: completedState.taskId,
-          sessionType: completedState.sessionType,
-          plannedDurationSeconds: completedState.plannedDurationSeconds,
-          actualDurationSeconds: elapsedSeconds,
-          startedAt: startedAtIso,
-          endedAt: new Date(nowMs).toISOString(),
-          completed: completedNaturally,
-          monitoringEnabled: monitoringInfo.enabled,
-          monitoringSummary: monitoringInfo.summary,
-        });
-      } catch {
-        // Keep timer operational even if offline persistence fails
-      }
-
       const currentPrefs = prefsRef.current;
       if (currentPrefs.soundNotifications) {
         void playCompletionChime();
@@ -141,7 +128,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         const msg =
           nextType === "long_break"
             ? "Great focus block! Time for a long break."
-            : "Focus session recorded! Take a short break.";
+            : "Focus session complete! Take a short break.";
         showToast({ title: "Focus Complete", description: msg, type: "success" });
         if (currentPrefs.browserNotifications) {
           sendBrowserNotification("Aqedivo — Focus Complete", msg);
@@ -171,26 +158,43 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         completedFocusCount: nextCompletedFocus,
       });
       setRunningSeconds(nextDuration);
+
+      try {
+        await recordStudySession({
+          subjectId: completedState.subjectId,
+          taskId: completedState.taskId,
+          sessionType: completedState.sessionType,
+          plannedDurationSeconds: completedState.plannedDurationSeconds,
+          actualDurationSeconds: elapsedSeconds,
+          startedAt: startedAtIso,
+          endedAt: new Date(nowMs).toISOString(),
+          completed: completedNaturally,
+          monitoringEnabled: monitoringInfo.enabled,
+          monitoringSummary: monitoringInfo.summary,
+        });
+      } catch {
+        // Keep timer operational even if offline persistence fails
+      }
     },
     [recordStudySession, showToast],
   );
 
-  const finalizingRef = React.useRef(false);
   React.useEffect(() => {
     if (state.status !== "running") return;
-    finalizingRef.current = false;
-
-    const interval = window.setInterval(() => {
+    function tick() {
       const remaining = computeRemainingSeconds(state, Date.now());
       setRunningSeconds(remaining);
       if (remaining <= 0 && !finalizingRef.current) {
-        finalizingRef.current = true;
-        window.clearInterval(interval);
         void finalizeSession(state, true);
       }
-    }, 250);
+    }
+    const interval = window.setInterval(tick, 250);
+    document.addEventListener("visibilitychange", tick);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [state, finalizeSession]);
 
   const value: TimerContextValue = {
@@ -199,7 +203,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     plannedSeconds,
 
     start() {
-      prepareCompletionAudio();
+      if (state.status === "running") return;
+      finalizingRef.current = false;
+      prepareNotificationAudio();
       setState((prev) => {
         const synced =
           prev.status === "idle"
